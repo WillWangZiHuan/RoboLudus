@@ -1,5 +1,7 @@
 # RoboLudus
 
+**[Evaluation protocol v2.0 · 实验协议](实验/实验协议.md)** is the sole specification for new benchmark results. It defines the frozen task layouts, Chinese prompt, history policy, scoring and audit checks. The commands below are development examples. Their defaults alone do not establish protocol compliance.
+
 How well can an agent plan a sequence of actions, anticipate a moving object, or keep a physical system under control? This repository contains 20 seeded tasks for a pair of X5 robot arms in NVIDIA Isaac Sim. The agent observes the table through three RGB cameras and receives joint feedback and calibration. An evaluator uses the recorded motion and contacts to score the outcome.
 
 | [Cantilever building](media/cantilever/demo.mp4) | [Grocery packing](media/grocery/demo.mp4) | [Tabletop curling](media/curling/demo.mp4) | [Mirror tracking](media/mirror/demo.mp4) |
@@ -46,7 +48,7 @@ python -m pytest -q
 
 The first command after installation prints the public task, seed and interaction budget. The scene export writes the USD scene, its parameters and a file manifest. Use a fresh output directory for each export or episode.
 
-## Run and score a GPU episode
+## Run and score a GPU demonstration
 
 Native simulation requires Linux x86-64, Python 3.11, an NVIDIA GPU, CUDA 12.8, Vulkan, FFmpeg and a C++ build toolchain with CMake. In a dedicated Python 3.11 environment, run the installer to initialize the pinned submodules, install Isaac Sim 5.1 and fetch the robot assets. The pinned RoboDojo submodule is private and requires read access for native simulation. The CPU quick start runs without that submodule. [Runtime versions](foundation/RoboTower/src/robotower/runtime-lock.json) · [Component and asset notices](THIRD_PARTY_NOTICES.md)
 
@@ -64,4 +66,4 @@ To drive the robot from your own policy, launch the native runner. Read the init
 python scripts/run_native.py --task curling --seed 1 --output runs/curling-1 --execute --headless
 ```
 
-Each completed run records its scene, seed, source snapshot, actions, physics trace, camera videos and audit. The scorecard reports the raw task outcome and a versioned score out of 100. For curling, the raw ring score ranges from 0 to 9. The current 100-point score credits each directly pushed puck for moving more than 2 mm and for reducing its final distance to the target. Report the task, seed, interaction budget, clock mode and score version with each result. [Scoring implementation](agentbenchmark/normalized_scoring.py) · [Curling rules](agentbenchmark/curling_rules.py)
+Each completed run records its scene, seed, source snapshot, actions, physics trace, camera videos and audit. The scorecard reports the raw task outcome and a versioned score out of 100. For curling, the raw ring score ranges from 0 to 9. The demonstration scorer credits each directly pushed puck for moving more than 2 mm and for reducing its final distance to the target. For formal results, use the evaluator and settings pinned in the [evaluation protocol](实验/实验协议.md). [Scoring implementation](agentbenchmark/normalized_scoring.py) · [Curling rules](agentbenchmark/curling_rules.py)
