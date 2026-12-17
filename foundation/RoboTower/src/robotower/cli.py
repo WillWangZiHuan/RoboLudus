@@ -41,20 +41,19 @@ def inspect_runtime(root):
             {'version': version, 'required': entry['version'], 'origin': str(origin)})
     for command in ['git', 'nvidia-smi', 'vulkaninfo']:
         add(command, shutil.which(command) is not None, 'required executable')
-    commit = None
-    if (root / '.git').exists() and shutil.which('git'):
-        probe = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'],
-                               text=True, capture_output=True, check=False)
-        if probe.returncode == 0:
-            commit = probe.stdout.strip()
-        clean = subprocess.run(['git', '-C', str(root), 'diff', '--quiet', 'HEAD', '--',
-                                'env', 'env_cfg', 'utils'], check=False).returncode == 0
-        untracked = subprocess.run(['git', '-C', str(root), 'ls-files', '--others', '--exclude-standard',
-                                    '--', 'env', 'env_cfg', 'utils'], text=True, capture_output=True, check=False)
-        clean = clean and untracked.returncode == 0 and not untracked.stdout.strip()
-        add('native_source_unmodified', clean, 'env/, env_cfg/ and utils/ must match the pinned revision')
-    add('robodojo_revision', commit == lock['robodojo']['commit'],
-        {'installed': commit, 'required': lock['robodojo']['commit']})
+    # The upstream commit identifies the release. Only its runtime trees are bundled.
+    objects = lock['robodojo']['git_objects']
+    pinned = clean = False
+    if root.is_dir() and shutil.which('git'):
+        def git(*args):
+            return subprocess.run(['git', '-C', str(root), *args], text=True, capture_output=True)
+        probe = git('rev-parse', *(f'HEAD:./{name}' for name in objects))
+        pinned = probe.returncode == 0 and probe.stdout.splitlines() == list(objects.values())
+        status = git('status', '--porcelain', '--untracked-files=all', '--', *objects)
+        clean = status.returncode == 0 and not status.stdout
+    add('native_source_unmodified', clean, 'bundled source must have no local changes')
+    add('robodojo_revision', pinned, {'required': lock['robodojo']['commit'],
+                                      'paths': list(objects)})
     for relative, expected in lock['submodules'].items():
         installed = None
         directory = root / relative
@@ -75,7 +74,8 @@ def inspect_runtime(root):
     for relative in ['env/environment/task_env.py', 'env/planner_manager/curobo_planner.py',
                      'env_cfg/robot/dual_x5.yml',
                      'Assets/Eval_Layout/RoboDojo/arx_x5/1/stack_blocks_0.json',
-                     'Assets/Robots', 'Assets/Object', 'Assets/Material']:
+                     'Assets/Robots/x5/X5A.urdf', 'Assets/Room', 'Assets/Material',
+                     'Assets/Background/brown_photostudio_02_4k.hdr']:
         add(relative, (root / relative).exists(), 'required runtime file or asset directory')
     return {'passed': all(c['passed'] for c in checks), 'checks': checks,
             'gpu_simulation_started': False, 'release_validation': lock['native_release_validation']}

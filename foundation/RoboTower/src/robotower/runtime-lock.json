@@ -1,7 +1,12 @@
 {
   "robodojo": {
-    "repository": "https://github.com/WillWangZiHuan/RoboDojo.git",
-    "commit": "c639beb77097bdc15ac7553260c338bedf450802"
+    "commit": "c639beb77097bdc15ac7553260c338bedf450802",
+    "git_objects": {
+      "LICENSE": "eda044ebbd2c3bf05aa457758c428577aed9d97d",
+      "env": "f09a2dfcf08c084712046381c936053183101ba5",
+      "env_cfg": "71f17a775bb530881ac0deb8a800cee2361f70dd",
+      "utils": "0a92978287f24d629e35f84d078f55428f40dfa9"
+    }
   },
   "native_python": "3.11",
   "native_packages": {
@@ -12,7 +17,7 @@
   "native_release_validation": "pending; source extraction has not been rerun on GPU",
   "assets": {
     "repository": "RoboDojo-Benchmark/RoboDojo",
-    "revision": "269457a3b42d8d0ae69898a601f2c1487c2f826e",
+    "revision": "35ab585879d4fa4349b752923c2575ae8e4be599",
     "license_metadata": "apache-2.0",
     "distribution": "download separately from original dataset; no assets bundled"
   },

@@ -29,3 +29,6 @@ dist/
 /有趣结果/
 /参考文献/
 /experiments/
+
+# Downloaded scene assets and generated robot configs
+/foundation/RoboDojo/Assets/

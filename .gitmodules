@@ -1,3 +1,6 @@
-[submodule "robodojo"]
-	path = foundation/RoboDojo
-	url = https://github.com/WillWangZiHuan/RoboDojo.git
+[submodule "IsaacLab"]
+	path = foundation/RoboDojo/third_party/IsaacLab
+	url = https://github.com/yuechen0614/IsaacLab.git
+[submodule "curobo"]
+	path = foundation/RoboDojo/third_party/curobo
+	url = https://github.com/yuechen0614/curobo.git

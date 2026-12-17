@@ -27,7 +27,7 @@ Each task links to a demonstration of its apparatus and robot interaction.
 | `scripts/` | Commands to build scenes, run policies and score episodes |
 | `configs/` | Runtime versions, asset manifests and example settings |
 | `examples/demos/` | Runnable action scripts for the 20 tasks |
-| `foundation/` | RoboTower control package and the pinned RoboDojo simulator dependency |
+| `foundation/` | RoboTower control package and the bundled RoboDojo runtime |
 | `media/` | Task previews and demonstration videos |
 | `tests/` | Automated checks for the benchmark |
 
@@ -50,7 +50,7 @@ The first command after installation prints the public task, seed and interactio
 
 ## Run and score a GPU demonstration
 
-Native simulation requires Linux x86-64, Python 3.11, an NVIDIA GPU, CUDA 12.8, Vulkan, FFmpeg and a C++ build toolchain with CMake. In a dedicated Python 3.11 environment, run the installer to initialize the pinned submodules, install Isaac Sim 5.1 and fetch the robot assets. The pinned RoboDojo submodule is private and requires read access for native simulation. The CPU quick start runs without that submodule. [Runtime versions](foundation/RoboTower/src/robotower/runtime-lock.json) · [Component and asset notices](THIRD_PARTY_NOTICES.md)
+Native simulation requires Linux x86-64, Python 3.11, an NVIDIA GPU, CUDA 12.8, Vulkan, FFmpeg and a C++ build toolchain with CMake. A single clone includes the RoboDojo runtime under [foundation/RoboDojo](foundation/RoboDojo). In a dedicated Python 3.11 environment, the installer checks out the public IsaacLab and cuRobo submodules at their pinned revisions, installs Isaac Sim 5.1 and downloads the robot and scene assets. CPU use requires none of these downloads. [Runtime versions](foundation/RoboTower/src/robotower/runtime-lock.json) · [Component and asset notices](THIRD_PARTY_NOTICES.md)
 
 ```bash
 bash scripts/install_native.sh

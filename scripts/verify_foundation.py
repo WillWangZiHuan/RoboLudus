@@ -28,7 +28,7 @@ def main():
     sources = json.loads((ROOT / manifests[0]).read_text())
     for repo in sources["repositories"]:
         path = ROOT / repo["destination"]
-        if repo["method"].startswith("independent local git clone"):
+        if repo["method"] == "public git submodule":
             result = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
                                     capture_output=True, text=True)
             if result.returncode or result.stdout.strip() != repo["commit"]:

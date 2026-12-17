@@ -10,8 +10,8 @@ assert platform.system() == 'Linux' and platform.machine() == 'x86_64' and sys.v
 assert sys.prefix != sys.base_prefix or (Path(sys.prefix)/'conda-meta').is_dir(), 'Activate a dedicated virtualenv or Conda environment first'
 PY
 for program in git nvidia-smi vulkaninfo nvcc cmake; do command -v "$program" >/dev/null; done
-git -C "$project_root" submodule update --init -- foundation/RoboDojo
-git -C "$runtime" submodule update --init -- third_party/IsaacLab third_party/curobo
+git -C "$project_root" submodule update --init --depth 1 -- \
+    foundation/RoboDojo/third_party/IsaacLab foundation/RoboDojo/third_party/curobo
 export PYTHONNOUSERSITE=1
 export PIP_USER=0
 python -m pip install --upgrade pip
