@@ -1,6 +1,6 @@
 # RoboLudus
 
-**[Evaluation protocol v2.0 · 实验协议](实验/实验协议.md)** is the sole specification for new benchmark results. It defines the frozen task layouts, Chinese prompt, history policy, scoring and audit checks. The commands below are development examples. Their defaults alone do not establish protocol compliance.
+**[Evaluation protocol v2.2 · 实验协议](实验/实验协议.md)** is the sole specification for new benchmark results. It defines the frozen task layouts, Chinese prompt, history policy, scoring and audit checks. The commands below are development examples. Their defaults alone do not establish protocol compliance.
 
 How well can an agent plan a sequence of actions, anticipate a moving object, or keep a physical system under control? This repository contains 20 seeded tasks for a pair of X5 robot arms in NVIDIA Isaac Sim. The agent observes the table through three RGB cameras and receives joint feedback and calibration. An evaluator uses the recorded motion and contacts to score the outcome.
 
