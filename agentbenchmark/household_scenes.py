@@ -4,7 +4,7 @@ import numpy as np
 from .geometry import Body, Part, Scene, quat
 from .scenes import table, box
 
-NAMES = {'wipe': 'Table wiping', 'grocery': 'Grocery packing', 'sweep': 'Brush and dustpan'}
+NAMES = {'wipe': '收拾饭桌', 'grocery': '购物袋装载', 'sweep': '刷子簸箕清理'}
 
 
 def container(name, size, position, *, height, thickness=.003, static=False,

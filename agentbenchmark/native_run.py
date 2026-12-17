@@ -48,8 +48,17 @@ def main():
     from isaaclab.app import AppLauncher
     AppLauncher.add_app_launcher_args(parser)
     args = parser.parse_args()
-    if not (args.output / "launch_plan.json").is_file():
+    plan_path = args.output / "launch_plan.json"
+    if not plan_path.is_file():
         parser.error("Use scripts/run_native.py for runtime validation and source capture")
+    kit_root = os.environ.get("ROBOLUDUS_KIT_ROOT")
+    if kit_root:
+        # Slurm grants exclusive use of this GPU. Its Kit database and shader
+        # cache can be reused across episodes without racing other GPUs.
+        gpu_uuid = json.loads(plan_path.read_text())["gpu_binding"]["gpu_uuid"]
+        portable = Path(kit_root).resolve() / gpu_uuid
+        portable.mkdir(parents=True, exist_ok=True)
+        sys.argv.extend(["--portable", "--portable-root", str(portable)])
     replies = os.fdopen(os.dup(sys.stdout.fileno()), "w", buffering=1)
     sys.stdout.flush()
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())

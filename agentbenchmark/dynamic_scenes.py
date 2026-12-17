@@ -8,8 +8,8 @@ import numpy as np
 from .geometry import Body, Part, Scene, quat
 from .scenes import box, table
 
-NAMES = {'catch': 'Selective catching', 'train': 'Moving train transfer', 'goalkeeper': 'Tabletop goalkeeping',
-         'curling': 'Tabletop curling', 'carry': 'Spoon transport', 'push': 'Slider tracking'}
+NAMES = {'catch': '选择性接球', 'train': '移动火车装卸', 'goalkeeper': '桌面守门员',
+         'curling': '桌面冰壶', 'carry': '托球过障碍', 'push': '推滑块持续留框'}
 TEAL = (.04, .40, .40)
 ORANGE = (.94, .34, .08)
 IVORY = (.86, .84, .75)

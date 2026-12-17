@@ -43,7 +43,7 @@ def audit(directory, original_root=None):
         check("terminal_episode", episode["recording_completed"] and not episode["unconfirmed_request"]
               and episode["status"] in ("submitted", "budget_exhausted")
               and not (root / "pending_request.json").exists() and not (root / "error.json").exists())
-        package = "agentbenchmark"
+        package = "agentbenchmark" if (root / "source/agentbenchmark").is_dir() else "steadyplay"
         required_sources = {"launch_plan.json", "input/task.usda", "input/task.json", f"source/{package}/native.py",
                             f"source/{package}/session.py", f"source/{package}/run_audit.py", "source/robotower/control.py"}
         check("source_and_assets", required_sources <= launch["source_sha256"].keys()
@@ -71,6 +71,8 @@ def audit(directory, original_root=None):
         clock=local_file(root,'apparatus_clock.json') if scene.task in DYNAMIC_NAMES else None
         contacts=replay_contacts(scene,trace,local_file(root,'contacts.jsonl.gz'),clock)
         score = read("score.json")
+        if scene.task == 'cantilever' and 'settled_table_bypass' not in score['contact_audit']:
+            contacts.pop('settled_table_bypass', None)
         expected = evaluate(scene, trace, contacts, curling_per_puck='eligible_pucks' in score)
         check("score_recomputed", all(score.get(k) == v for k, v in expected.items())
               and score["contact_audit"] == {k:v for k,v in contacts.items() if k!="unheld_tool_pucks" or "eligible_pucks" in score} and score["termination"] == episode["status"])

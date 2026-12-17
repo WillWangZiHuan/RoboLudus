@@ -13,29 +13,29 @@ def stroke_mode(mode=None):
 
 
 RULES = {
-    'pusher': 'Hold the pusher to strike the three pucks in turn. Keep the hand clear of the pucks. ',
-    'hand': 'Push the three pucks in turn with the gripper. Do not strike with the pusher, pinch a puck or lift it. ',
-    'hand_only': 'Push the three pucks in turn with the empty gripper. Do not pinch or lift a puck. ',
+    'pusher': '握持推杆依次推出三枚圆盘，禁止手与圆盘直接接触。',
+    'hand': '用夹爪直接依次推三枚圆盘，让圆盘沿冰面滑出。禁止用推杆击盘、夹持或抬起圆盘。',
+    'hand_only': '用空夹爪依次推三枚圆盘，让圆盘沿冰面滑出。禁止夹持或抬起圆盘。',
 }
-COMMON_RULES = ('Each puck allows one continuous stroke. Release it before its center crosses the red release line. '
-                'Gaps in contact of up to 0.04 s count as part of the same stroke. Wall rebounds and collisions between pucks are allowed. '
-                'Only pucks you pushed this episode can score. Their final center positions earn 3, 2, 1 or 0 ring points. All three must score for completion. '
-                'You may observe and adjust after each stroke. Surface friction stays constant within an episode.')
+COMMON_RULES = ('每枚圆盘允许一次连续推击，须在圆心越过红色出手线前脱离；'
+                '同一推击的接触间隔最多合并 0.04 秒。允许借侧壁反弹和盘间碰撞。'
+                '仅给本局亲自推过的圆盘计分。按终局圆心所在圈得 3、2、1 或 0 分，三枚均得分才算完成。'
+                '每次出手后可观察结果并调整。冰面摩擦在同一局内固定。')
 
 
 PER_PUCK_VERSION = 'task100-v3-curling-per-puck-v1'
 PUSH_DISTANCE_VERSION = 'task100-v3-curling-push-distance-v1'
 
 PUSH_INSTRUCTIONS = {
-    'hand_only': 'Push the three pucks directly with the robot arm. ',
-    'hand': 'A pusher is available. Direct pushes with the arm are also allowed. ',
-    'pusher': 'A pusher is available. Direct pushes with the arm are also allowed. ',
+    'hand_only': '用机械臂直接推桌上的三枚圆盘。',
+    'hand': '桌面配有推杆，也可以用机械臂直接推盘。',
+    'pusher': '桌面配有推杆，也可以用机械臂直接推盘。',
 }
-PUSH_RULES = ('The three pucks carry equal weight in the 100-point score. Direct arm or tool contact that moves a puck center horizontally by more than 2 mm '
-              'earns 5 points per puck, once. Each pushed puck also earns 85/3 times (1 - final distance / initial distance), '
-              'with the fraction clipped to [0, 1]. Measure horizontal distance from puck center to target center and use the final frame for the final position. '
-              'An unpushed puck scores zero. Repeated contact and simultaneous pushes are allowed. Crossing the release line or moving at the end costs no points on this scale. '
-              'The separate 0-to-9 ring score uses the original stroke rules.')
+PUSH_RULES = ('三枚盘等权，总分 100。机械臂或推具直接接触某枚盘并使盘心水平移动超过 2 毫米，'
+              '该盘得 5 分基础分，每枚只计一次。该盘另得 85/3 × (1 − 终局距离 / 开局距离) 分，'
+              '括号内的比例限制在 0 到 1。距离均为盘心到靶心的水平距离，终局取最后一帧。'
+              '未推出的盘得 0 分。允许重复接触、同时推多枚盘；越过出手线或终局仍在移动均不扣百分制分数。'
+              '另行记录的 0 到 9 圈分沿用原物理规则。')
 
 
 def push_distance_score(scene, trace, rows):

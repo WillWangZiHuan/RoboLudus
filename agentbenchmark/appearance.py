@@ -62,6 +62,8 @@ def bind_part(stage, geometry, scene, body, index):
     if scene.task in CHALLENGES:
         if body.name=='mirror' and index==0:
             roughness,metal=.10,.92
+        if body.name=='mirror' and index==2 and scene.parameters.get('mirror_handle_boxes'):
+            color=(.92,.49,.095)
     elif body.role == 'rod':
         color, roughness, metal = ((.20,.24,.25),.38,.45) if index == 0 else ((.045,.10,.105),.72,0.)
     elif body.role == 'ball':
@@ -83,5 +85,5 @@ def bind_part(stage, geometry, scene, body, index):
 
 def bind_table(stage, prim):
     from pxr import UsdShade
-    material = pbr(stage, '/World/TabletopLooks/Table', (.23,.26,.25), roughness=.82)
+    material = pbr(stage, '/World/SteadyPlayLooks/Table', (.23,.26,.25), roughness=.82)
     UsdShade.MaterialBindingAPI.Apply(prim).Bind(material, bindingStrength=UsdShade.Tokens.strongerThanDescendants)

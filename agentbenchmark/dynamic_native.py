@@ -40,7 +40,7 @@ class DynamicEnv(AgentBenchmarkEnv):
             from env.camera_manager.capture.render_sync import wait_for_latest_cameras
             carb.settings.get_settings().set_float('/rtx/translucency/worldEps',.0005)
             wait_for_latest_cameras(self,min_passes=20)
-        self.motors=MotorDriver(self.task_scene,self.stage,root='/World/Tabletop',
+        self.motors=MotorDriver(self.task_scene,self.stage,root='/World/SteadyPlay',
                                 tabletop_z=self.tabletop_z,device=self.device)
         self.motor_active=self.task_scene.task in ('train','push')
         if self.motor_active:self.apparatus_start_tick=0

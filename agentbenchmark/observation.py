@@ -13,7 +13,7 @@ from robotower.observation_base import CAMERAS, keys, require, vector
 
 from .protocol import public_task
 
-VERSION = "tabletop-rgb-calibrated-v1"
+VERSION = "steadyplay-rgb-calibrated-v1"
 
 
 def calibration(task, budget, *, curling_mode=None, curling_score_version=None):

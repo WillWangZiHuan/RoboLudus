@@ -7,7 +7,7 @@ from pathlib import Path
 from robotower.observation_base import CAMERAS
 from .observation import validate
 
-VERSION = 'tabletop-inline-sensors-v1'
+VERSION = 'steadyplay-inline-sensors-v1'
 MAX_LINE = 8 * 1024 * 1024
 
 

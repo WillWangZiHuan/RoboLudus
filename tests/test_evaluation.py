@@ -117,7 +117,7 @@ def test_rod_penetration_and_floor_drop_only_forfeit_the_affected_rods():
                    ['rod_03','rod_00'],['rod_01','table']],events=[]) for i in range(len(record.frames))]
     def enter(i,rod,link,depth):
         rows[i]['events'].append(dict(actors=[link,rod],actual_contact=True,
-              colliders=['/arm/collider',f'/World/Tabletop/{rod}/shape_1'],
+              colliders=['/arm/collider',f'/World/SteadyPlay/{rod}/shape_1'],
               points=[dict(separation_m=-depth)]))
     enter(4,'rod_00','robot:/arm/link8',.004) # One transient brush at the handle.
     enter(5,'rod_00','robot:/arm/link8',.0002)
@@ -152,6 +152,27 @@ def test_bridge_external_table_support_invalidates_component():
         f.poses['wood_02']=[-.04,-.16,.02,1,0,0,0]
     result=evaluate(s,trace(s,edit=edit))
     assert result['score']==0 and result['table_bypass']
+
+
+@pytest.mark.parametrize('joins_stack', [False, True])
+def test_cantilever_table_bypass_requires_a_measured_contact_chain(joins_stack):
+    from agentbenchmark.contacts import audit_contacts
+    scene = build('cantilever')
+
+    def place_boards(frame):
+        bridge_pose(frame)
+        frame.poses['wood_01'] = [-.04, -.16, .01, 1, 0, 0, 0]
+
+    capture = trace(scene, edit=place_boards)
+    pairs = [('fixture:/World/SteadyPlay/start_board/shape_0', 'wood_00'),
+             ('fixture:/World/Table/shape', 'wood_01')]
+    if joins_stack:
+        pairs.append(('wood_00', 'wood_01'))
+    rows = (dict(tick=i, monitor_ready=True, pairs=pairs) for i in range(len(capture.frames)))
+    audit = audit_contacts(scene, rows, len(capture.frames), round(capture.decision_end/capture.dt), dt=capture.dt)
+    result = evaluate(scene, capture, audit)
+    assert result['table_bypass'] is joins_stack
+    assert result['score'] == pytest.approx(0 if joins_stack else .05)
 
 
 def domino_edit(scene,knock_good=False,wrong_order=False):
@@ -352,7 +373,7 @@ def test_scoring_requires_actual_support_throughout_settling(task,material):
         frame.poses[material][2] += .0005
     sample = trace(scene, edit=position)
     assert evaluate(scene,sample)['score'] > 0
-    rows = [{'tick':i,'monitor_ready':True,'pairs':[[material,'fixture:/World/Tabletop/'+support+'/shape_0']]}
+    rows = [{'tick':i,'monitor_ready':True,'pairs':[[material,'fixture:/World/SteadyPlay/'+support+'/shape_0']]}
             for i in range(len(sample.frames))]
     def scored():
         contacts = audit_contacts(scene,rows,len(rows),round(sample.decision_end/sample.dt),dt=sample.dt)

@@ -5,7 +5,7 @@ from pathlib import Path
 def mount_scene(stage, asset, scene, tabletop_z):
     from pxr import Gf, UsdGeom, UsdPhysics
 
-    root = "/World/Tabletop"
+    root = "/World/SteadyPlay"
     if stage.GetPrimAtPath(root):
         raise ValueError("Task scene already exists")
     parent = UsdGeom.Xform.Define(stage, root)

@@ -4,7 +4,9 @@ import math
 
 import numpy as np
 
-from .challenge_scenes import build
+from .challenge_scenes import build, mirror
+from .scenes import table
+import random
 from .geometry import rotation
 
 
@@ -41,11 +43,13 @@ def cylinder_entry(o, d, radius, height):
     return min(hits, default=math.inf)
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=2)
 def fixture_shapes():
     # Static optical fixtures have the same geometry for all target phases.
     parts = []
-    for body in build('mirror').bodies:
+    bodies = [table()]
+    mirror(bodies, {}, [], random.Random(0))
+    for body in bodies:
         if not body.static:
             continue
         basis = rotation(body.q)
@@ -55,7 +59,13 @@ def fixture_shapes():
     return parts
 
 
-def optical_path(p, frame):
+@lru_cache(maxsize=1)
+def yoke_parts():
+    return [(np.asarray(part.center), np.asarray(part.size)) for part
+            in build('mirror').mapping()['mirror_yoke'].parts]
+
+
+def optical_path(p, frame, *, report=False):
     """Return the last point of each visible leg and any illuminated screen point."""
     origin = np.asarray(p['source'])
     direction = np.asarray(p['direction'])
@@ -65,8 +75,11 @@ def optical_path(p, frame):
     local_source = (origin-center) @ basis
     local_ray = direction @ basis
     mirror_box = np.array([.0515,.0405,.004])
-    handle_box = np.array([.011,.036,.007])
-    handle_center = np.array([0.,-.074,0.])
+    handles = p['mirror_handle_boxes']
+    yp = frame.poses['mirror_yoke']
+    basis_yoke = rotation(yp[3:])
+    shapes = fixture_shapes() + [('mirror_yoke', 'box', np.asarray(yp[:3])+basis_yoke@offset,
+                                  basis_yoke, size) for offset,size in yoke_parts()]
 
     def cast(start, ray, incident):
         # A ray leaving the apparatus is drawn to the edge of the work volume.
@@ -79,7 +92,7 @@ def optical_path(p, frame):
             entry = box_entry(start, ray, lo, hi)
             if entry < length:
                 length, name = entry, 'robot'
-        for obj, kind, pos, rot, size in fixture_shapes():
+        for obj, kind, pos, rot, size in shapes:
             if incident and obj == 'lamp':
                 continue
             o, d = (start-pos) @ rot, ray @ rot
@@ -88,9 +101,11 @@ def optical_path(p, frame):
             if entry < length:
                 length, name = entry, obj
         local_o, local_d = (start-center) @ basis, ray @ basis
-        entry = box_entry(local_o-handle_center,local_d,-handle_box,handle_box)
-        if entry < length:
-            length, name = entry, 'handle'
+        for handle_center, size in handles:
+            half = np.asarray(size)/2
+            entry = box_entry(local_o-handle_center,local_d,-half,half)
+            if entry < length:
+                length, name = entry, 'handle'
         if incident:
             entry = box_entry(local_source,local_ray,-mirror_box,mirror_box)
             if entry < length:
@@ -101,11 +116,13 @@ def optical_path(p, frame):
     local = (hit-center) @ basis
     if (obj!='mirror' or local_ray[2]>=-1e-8 or abs(local[2]-.004)>1e-6
             or abs(local[0])>.04975 or abs(local[1])>.03875):
-        return hit, None, None
+        result = (hit, None, None)
+        return (result, obj, None) if report else result
     normal = basis[:,2]
     outgoing = direction-2*local_ray[2]*normal
     end, obj = cast(hit,outgoing,False)
     on_screen = (obj=='screen' and abs(end[1]-p['screen_y'])<1e-6
                  and abs(end[0])<=p['screen_half_size'][0]
                  and abs(end[2]-p['screen_center_z'])<=p['screen_half_size'][1])
-    return hit, end, end if on_screen else None
+    result = (hit, end, end if on_screen else None)
+    return (result, 'mirror', obj) if report else result

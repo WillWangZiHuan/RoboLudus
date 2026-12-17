@@ -63,6 +63,7 @@ def audit_contacts(scene, rows, frame_count, decision_tick, trigger_tick=None, *
         materials = {n for n,b in bodies.items() if b.role == role}
         supported = materials.copy()
         first_tick = frame_count - 1 - math.floor((support_window + 1e-7) / dt)
+    cantilever_bypass = False
     rod_overlap_runs={}
     rod_overlap_evidence={}
 
@@ -71,7 +72,13 @@ def audit_contacts(scene, rows, frame_count, decision_tick, trigger_tick=None, *
         if row["tick"] != count or row["monitor_ready"] is not True:
             raise ValueError("Incomplete contact coverage")
         if check_support and count >= first_tick:
-            supported &= _supported_materials(row['pairs'], root, materials)
+            if scene.task == 'cantilever':
+                from .tradeoff_peaks import contact_groups
+                groups = contact_groups(row['pairs'], materials, root)
+                supported.intersection_update(set().union(*(group for group, _, _ in groups)))
+                cantilever_bypass |= any(table_contact for _, _, table_contact in groups)
+            else:
+                supported &= _supported_materials(row['pairs'], root, materials)
         if scene.task=='rods' and dt is not None:
             overlaps = _rod_robot_overlaps(row, bodies)
             rod_overlap_runs = {key: rod_overlap_runs.get(key, 0) + 1 for key in overlaps}
@@ -121,6 +128,7 @@ def audit_contacts(scene, rows, frame_count, decision_tick, trigger_tick=None, *
     return {**({"domino_contact_chain_ticks": chain_ticks} if order else {}),
             **({'rod_robot_penetrations':rod_overlap_evidence} if scene.task=='rods' else {}),
             **({"settled_contact_supported": sorted(supported)} if check_support else {}),
+            **({'settled_table_bypass': cantilever_bypass} if check_support and scene.task=='cantilever' else {}),
             "coverage_complete": True, "frames": count, "violations": violations,
             "trigger_contact_observed": bool(trigger_targets),
             "rule_status": "development; contact reporting and thresholds require native acceptance",

@@ -63,7 +63,36 @@ def native_content(raw):
             for block in raw['content']]
 
 
+def private_history_count(value):
+    if isinstance(value, list):
+        return sum(private_history_count(v) for v in value)
+    if isinstance(value, dict):
+        if value.get('type') in ('reasoning', 'item_reference') or 'encrypted_content' in value:
+            return 1
+        return sum(private_history_count(v) for v in value.values())
+    return 0
+
+
+def public_history_request(body):
+    """Build the next Responses request from explicit public history only."""
+    if body.get('previous_response_id') or body.get('conversation'):
+        raise ValueError('Explicit public history required')
+    request = dict(body)
+    if 'include' in request:
+        fields = [v for v in (request['include'] or []) if v != 'reasoning.encrypted_content']
+        if fields:
+            request['include'] = fields
+        else:
+            request.pop('include')
+    if 'input' in request:
+        request['input'] = [item for item in request['input'] if item.get('type') != 'reasoning']
+        if private_history_count(request['input']):
+            raise ValueError('Unexpected history reference or encrypted content')
+    return request
+
+
 def model_tool_surface(body,task):
+    body = public_history_request(body)
     # Terra transmits tools as an input item. Other clients can also use a
     # top-level declaration, including a desktop-only user-input function.
     if 'tools' in body:
@@ -149,6 +178,14 @@ class Native:
         await self.reader
 
 
+def initial_inputs(initial, instruction=INSTRUCTION):
+    inputs = [{'type': 'text', 'text': instruction}] if instruction else []
+    for block in initial['content']:
+        inputs.append({'type': 'text', 'text': block['text']} if block['type'] == 'text' else
+                      {'type': 'image', 'url': 'data:image/png;base64,' + block['data']})
+    return inputs
+
+
 async def run(config,output,*,robot_factory=RobotProcess,test_upstream=None):
     """The host chooses all paths; Terra receives no filesystem or execution environment."""
     task=config['task'];tool=native_tool(task)
@@ -181,6 +218,8 @@ async def run(config,output,*,robot_factory=RobotProcess,test_upstream=None):
             robot.timeout=7200
         visual=VisualSession(output/'visual',config['image_root'],task)
         initial=visual.observation(ready)
+        opening=initial_inputs(initial, instruction)
+        first_user_text=opening[0]['text']
         project=visual.history.project
         review_sent = False
         def checked_project(body):
@@ -197,7 +236,7 @@ async def run(config,output,*,robot_factory=RobotProcess,test_upstream=None):
                         continue
                     if item['role']=='developer' and texts!=[SYSTEM]:
                         raise ValueError('Unexpected host instructions in model input')
-                    if item['role']=='user' and (not texts or texts[0]!=instruction):
+                    if item['role']=='user' and (not texts or texts[0]!=first_user_text):
                         raise ValueError('Unexpected researcher input in model history')
                 inputs.append(item)
             projected,report,ticket=project({**body,'input':inputs})
@@ -209,6 +248,9 @@ async def run(config,output,*,robot_factory=RobotProcess,test_upstream=None):
                 report['images_after'] += len(shown)
                 report['practice_images_sha256'] = [img['sha256'] for img in shown]
             report['excluded_host_instructions_sha256']=excluded
+            report['encrypted_reasoning_forwarded']=private_history_count(projected['input'])
+            if report['encrypted_reasoning_forwarded']:
+                raise ValueError('Private history in projected request')
             return projected,report,ticket
         visual.history.project=checked_project
         gateway=visual.transport(test_upstream or 'https://chatgpt.com/backend-api/codex')
@@ -265,13 +307,9 @@ async def run(config,output,*,robot_factory=RobotProcess,test_upstream=None):
         save(output/'mcp_status.json',{'servers':[{'name':row.get('name'),'tool_names':list(row.get('tools',{}))} for row in status['data']]})
         if status.get('nextCursor') or any(row.get('tools') or row.get('resources') or row.get('resourceTemplates') for row in status['data']):
             raise ValueError('Unexpected active MCP capabilities')
-        inputs=[{'type':'text','text':instruction}]
-        for block in initial['content']:
-            inputs.append({'type':'text','text':block['text']} if block['type']=='text' else
-                          {'type':'image','url':'data:image/png;base64,'+block['data']})
-        save(output/'initial_input.json',inputs)
+        save(output/'initial_input.json',opening)
         await native.rpc('turn/start',{'threadId':state['thread_id'],
-            'environments':[],'runtimeWorkspaceRoots':[],'input':inputs})
+            'environments':[],'runtimeWorkspaceRoots':[],'input':opening})
         state['status']='running';save(output/'state.json',state)
         while state['status']=='running':
             event=await native.events.get();method=event.get('method');params=event.get('params',{})

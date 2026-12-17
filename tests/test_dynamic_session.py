@@ -45,7 +45,7 @@ def test_dynamic_wire_recording_and_terminal_score(task,mode,tmp_path,monkeypatc
                 with pytest.raises(ValueError):
                     validate(ready, task, 3, curling_mode=other)
         else:
-            assert rules['protocol']=='tabletop-dynamic-development-v2'
+            assert rules['protocol']=='steadyplay-dynamic-development-v2'
         start_reply=session.request('{"op":"start"}')
         supports_start=task in ('catch','goalkeeper')
         assert backend.start_called is supports_start

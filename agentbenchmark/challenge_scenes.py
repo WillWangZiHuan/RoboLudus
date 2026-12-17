@@ -5,8 +5,8 @@ import random
 from .geometry import Body, Part, Scene, quat
 from .scenes import box, table
 
-NAMES = {'pedestal': 'Platform foot replacement', 'rollers': 'Roller transport',
-         'mirror': 'Mirror tracking', 'bins': 'Dual-tank water regulation', 'pendulums': 'Pendulum synchronization'}
+NAMES = {'pedestal': '四脚平台换一脚', 'rollers': '滚杠接力搬运',
+         'mirror': '反光追靶', 'bins': '双槽稳水位', 'pendulums': '双摆合拍'}
 REGULATION = {'mirror', 'bins', 'pendulums'}
 BLUE = (.12, .46, .76)
 GOLD = (.92, .55, .10)
@@ -71,16 +71,32 @@ def mirror(b, p, joints, rng):
     for i,x in enumerate((-.125,.125)):
         b.append(Body(f'screen_foot_{i}',[Part('box',(.030,.085,.009)),
                       Part('box',(.010,.014,.082),(0,0,.042))],(x,.108,.0045),static=True))
-    # A passive optical rest supports the mirror at working height. The
-    # transverse handle leaves both the incoming and outgoing rays clear.
-    cradle=[Part('box',(.090,.095,.006),(0,0,.003))]
-    for y in (-.034,.034):
-        cradle.append(Part('box',(.013,.012,.042),(0,y,.027)))
-        cradle.append(Part('box',(.065,.012,.006),(0,y,.051)))
-    b.append(Body('mirror_rest',cradle,(0,-.120,0),static=True))
-    b.append(Body('mirror', [Part('box',(.103,.081,.008)),
-                            Part('box',(.022,.072,.014),(0,-.074,0))],
-                  (0,-.120,.0582),quat((0,0,1),math.pi/2),color=(.74,.82,.86),role='tool'))
+    # The polished surface, both hinge axes and the incident ray meet here.
+    pivot=(0.,-.20,.1175)
+    # A slender stem leads to a wider, visible grip on the outboard end.
+    handle=[Part('box',(.114,.010,.010),(.107,0,0)),
+            Part('box',(.056,.016,.016),(.192,0,0))]
+    p.update(mirror_mount='side_gimbal', mirror_pivot=pivot, side_grip_x_m=.187,
+             mirror_handle_boxes=[(part.center,part.size) for part in handle],
+             passive_damping_Nms_per_rad=.012)
+    b.append(Body('mirror_rest', [
+        Part('box',(.054,.085,.012),(-.10,0,.006)),
+        Part('box',(.018,.025,.110),(-.10,0,.066)),
+        Part('box',(.016,.019,.018),(-.092,0,pivot[2]))],
+        (0.,pivot[1],0.),static=True,color=(.30,.34,.38)))
+    b.append(Body('mirror_yoke', [
+        Part('box',(.013,.120,.012),(-.076,0,0)),
+        *[Part('box',(.085,.012,.012),(-.035,y,0)) for y in (-.055,.055)],
+        *[Part('box',(.010,.014,.010),(0,y,0)) for y in (-.047,.047)]],
+        pivot,color=(.25,.41,.51)))
+    b.append(Body('mirror', [
+        Part('box',(.103,.081,.008)),
+        *handle],
+        (0.,pivot[1],pivot[2]-.004),color=(.74,.82,.86),role='tool'))
+    joints.append(dict(hinge('mirror_yoke','X',pivot),limits_deg=(-25,25),spring_Nm_per_rad=.35))
+    joints.append(dict(name='mirror_joint',body='mirror',parent='mirror_yoke',
+                       parent_anchor=(0,0,0),local_anchor=(0,0,.004),
+                       frame_q=(1,0,0,0),axis='Y',limits_deg=(-25,25),spring_Nm_per_rad=.35))
 
 
 def pendulums(b, p, joints, rng):
@@ -158,9 +174,9 @@ def build(task, seed=0):
 
 
 RULES = {
-    'pedestal':'A weight rests at the center of a platform with four identical feet. Replace the front foot nearest the spare with that spare, in the same position. Keep the other three feet in place and the platform and weight stable. Move the old foot away and withdraw both arms. The replacement must bear load throughout the final second.',
-    'rollers':'Transport the strapped crate into the marked zone on three reusable rollers. Keep the crate supported by rollers in contact with the table throughout. Lifting the crate or dragging it along the table is prohibited. Move at least one rear roller to the front and put it under load again. Progress weights three components equally: distance advanced after release, full entry into the zone, and reuse of a load-bearing roller.',
-    'mirror':'Hold the mirror by its handle and reflect light onto the moving green target. Time accrues while the mirror is held and the center of the spot reflected from its finite surface lies inside the target.',
-    'bins':'Use the front lever to divide a fixed inflow between two draining tanks. Moving it toward a tank increases its share. Time accrues while both water surfaces are between their lower and upper marks.',
-    'pendulums':'The mechanism drives the left pendulum at a fixed rhythm. Leave it untouched. Push only the right pendulum and release it to follow the reference. Time accrues after release when the pendulums move in the same direction, differ in phase by at most 22 degrees and differ in amplitude by at most 5 degrees.'
+    'pedestal':'四个角的支座相同，重物位于台板中央。用桌上的同款备件，更换离它最近的前角支座，装回原位置。其余三只支座留在原处，保持台板和重物稳定，最后移开旧件并撤手。新脚须在终局一秒内持续承重，仅擦边或碰撞一下无法完成。',
+    'rollers':'用三个可回收的自由滚杠，把绑带木箱运进标记区。箱子全程由接触桌面的滚杠承托，不能抬走或拖地。至少一根后方滚杠要移到前方重新承重。实验进度按释放后推进距离、全箱入区、滚杠重复承重三项等权计算。',
+    'mirror':'从侧面握住长柄末端的加粗握区，绕固定镜心调节镜面角度，把灯光反射到屏上移动的绿色圆靶。只有握持时经有限镜面反射的光斑中心落入靶内才计时。',
+    'bins':'只操作前方一个分水拨杆，向左或向右增加对应水槽的进水比例。总进水流量固定，两槽底部自行排水。两边水面同时在上下水位线之间的时间越长，得分越高。',
+    'pendulums':'左摆由装置按固定节奏驱动，禁止触碰。只推拨右摆，松手后让它跟随左摆的节奏、方向和摆幅。相位差不超过 22 度、摆幅差不超过 5 度且两摆同向运动才累计时间。'
 }

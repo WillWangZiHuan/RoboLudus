@@ -177,7 +177,7 @@ def test_static_fixture_names_are_normalized_for_illegal_contacts():
     scene=build('carry');trace=fixture(scene)
     rows=[{'tick':i,'monitor_ready':True,'pairs':[]} for i in range(len(trace.frames))]
     rows[10]['pairs']=[['ball_00','fixture:/World/envs/env_0/Table/material/mesh']]
-    rows[11]['pairs']=[['spoon','fixture:/World/Tabletop/obstacle_l/shape_0']]
+    rows[11]['pairs']=[['spoon','fixture:/World/SteadyPlay/obstacle_l/shape_0']]
     result=audit(scene,rows,trace)
     assert {v['rule'] for v in result['violations']}=={'ball_touched_other_surface','spoon_braced_on_obstacle'}
 
@@ -187,7 +187,7 @@ def test_green_dropped_then_recovered_is_still_illegal():
     scene=build('catch');trace=fixture(scene);green=scene.parameters['green'][0]
     red=next(n for n in scene.parameters['balls'] if n not in scene.parameters['green'])
     rows=[{'tick':i,'monitor_ready':True,'pairs':[]} for i in range(len(trace.frames))]
-    rows[10]['pairs']=[[green,'fixture:/World/Tabletop/reject_bin/shape_0'],[red,'fixture:/World/Tabletop/reject_bin/shape_0']]
+    rows[10]['pairs']=[[green,'fixture:/World/SteadyPlay/reject_bin/shape_0'],[red,'fixture:/World/SteadyPlay/reject_bin/shape_0']]
     assert audit(scene,rows,trace)['violations']==[{'tick':10,'rule':'green_ball_dropped','target':green}]
 
 
@@ -231,7 +231,7 @@ def test_goal_frame_contact_limit_is_continuous_and_applies_to_hand_or_paddle():
     trace=fixture(scene,dt=.004)
     rows=[{'tick':i,'monitor_ready':True,'pairs':[]} for i in range(len(trace.frames))]
     for i in range(1,76):
-        rows[i]['pairs']=[['robot:/World/robot0/link8','fixture:/World/Tabletop/crossbar/shape_0']]
+        rows[i]['pairs']=[['robot:/World/robot0/link8','fixture:/World/SteadyPlay/crossbar/shape_0']]
     rows[77]['pairs']=[['paddle','goalpost_0']]
     assert not audit(scene,rows,trace)['violations']
     rows[76]['pairs']=[['paddle','goal_net']]
@@ -300,7 +300,7 @@ def test_carry_goal_requires_current_opposed_grip_and_no_ball_goal_contact():
     for row in rows:
         row['pairs']=[['spoon','robot:/World/robot0/link7'],['spoon','robot:/World/robot0/link8']]
     assert not audit(scene,rows,trace)['missing_success_evidence']
-    rows[-1]['pairs'].append(['ball_00','fixture:/World/Tabletop/finish/shape_0'])
+    rows[-1]['pairs'].append(['ball_00','fixture:/World/SteadyPlay/finish/shape_0'])
     assert any(v['rule']=='ball_touched_other_surface' for v in audit(scene,rows,trace)['violations'])
 
 

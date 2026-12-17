@@ -69,7 +69,7 @@ class Trace:
 
 def load_trace(path):
     data=json.loads(Path(path).read_text())
-    if data.get('schema')!='tabletop-trace-v1': raise ValueError('Unknown trace schema')
+    if data.get('schema')!='steadyplay-trace-v1': raise ValueError('Unknown trace schema')
     return Trace([Frame(**f) for f in data['frames']],data['decision_end'],data['dt'],data['source'],data.get('trigger_time'))
 
 
@@ -176,19 +176,26 @@ def _tower(scene, trace, contacts=None):
 def _cantilever(scene,trace,contacts=None):
     frames=window(trace);all_settle=[f for f in trace.frames if f.t>=trace.decision_end]
     materials=[b.name for b in scene.bodies if b.role=='material'];bodies=scene.mapping()
-    root=scene.parameters['support'];groups=[connected(scene,f,root,materials) for f in frames]
-    kept=set.intersection(*groups)-{root}
-    if contacts is not None:
-        kept &= set(contacts['settled_contact_supported'])
-    # Any member in the scored support-connected structure which reaches table invalidates it.
-    invalid=any(corners(bodies[n],f.poses[n])[:,2].min()<=.001 for f,g in zip(frames,groups) for n in g-{root})
+    root=scene.parameters['support']
+    if contacts is not None and 'settled_table_bypass' in contacts:
+        kept=set(contacts['settled_contact_supported'])
+        invalid=contacts['settled_table_bypass']
+        connectivity='continuous physical contact path to the support'
+    else:
+        # Reproduce historical raw scores and geometry-only synthetic fixtures.
+        groups=[connected(scene,f,root,materials) for f in frames]
+        kept=set.intersection(*groups)-{root}
+        if contacts is not None:
+            kept &= set(contacts['settled_contact_supported'])
+        invalid=any(corners(bodies[n],f.poses[n])[:,2].min()<=.001 for f,g in zip(frames,groups) for n in g-{root})
+        connectivity=('continuous physical contact path and geometric proximity' if contacts is not None
+                      else 'geometric proximity only')
     eligible=bool(kept) and not invalid
     eligible &= all(stable(bodies[n],frames) and all(clear(bodies[n],f) for f in all_settle) for n in kept)
     reach=min(max(corners(bodies[n],f.poses[n])[:,0].max() for n in kept) for f in frames) if kept else 0.
     score=max(0.,reach-scene.parameters['edge_x_m']) if eligible else 0.
     return {'score':score,'unit':'m','eligible':bool(eligible),'table_bypass':invalid,'component':sorted(kept),
-            'connectivity':('continuous physical contact path and geometric proximity' if contacts is not None
-                            else 'geometric proximity only')}
+            'connectivity':connectivity}
 
 
 def _rods(scene,trace,contacts=None):

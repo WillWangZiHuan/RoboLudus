@@ -28,8 +28,7 @@ def decorate(stage, scene):
         from types import SimpleNamespace
         from .beam_display import BeamDisplay
         from .challenge_optics import optical_path
-        mirror=scene.mapping()['mirror']
-        frame=SimpleNamespace(poses={'mirror':[*mirror.position,*mirror.q]},robot_boxes=[])
+        frame=SimpleNamespace(poses={b.name:[*b.position,*b.q] for b in scene.bodies},robot_boxes=[])
         BeamDisplay.create(stage,'/World').update(p['source'],*optical_path(p,frame))
     elif scene.task=='rollers':
         x,y=p['goal_x'],p['goal_y']
@@ -57,6 +56,9 @@ def decorate(stage, scene):
     from .model_assets import replace_visual
     catalog=json.loads((ASSETS/'models/challenge_catalog.json').read_text())[scene.task]
     for body in scene.bodies:
+        if scene.task=='mirror' and body.name in ('mirror','mirror_yoke','mirror_rest'):
+            # The mount uses the same geometry for collision and rendering.
+            continue
         if scene.task=='pedestal' and body.name not in ('table','platform','cargo_0'):
             from .household_meshes import Surfaces
             surfaces=Surfaces(stage)

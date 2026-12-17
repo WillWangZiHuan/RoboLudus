@@ -41,7 +41,9 @@ def test_every_tool_has_an_initial_grip_inside_public_workspace():
             assert np.all(grip>=TCP_BOUNDS[0]) and np.all(grip<=TCP_BOUNDS[1]),task
 
 
-def test_goalkeeper_dock_clears_touchline_and_preserves_seeded_layout():
+def test_goalkeeper_dock_clears_touchline_and_matches_frozen_p1():
+    import json
+    from pathlib import Path
     from robotower.motion_limits import TCP_BOUNDS
     from scripts.check_seeded_layouts import authored_layout_digest
 
@@ -53,7 +55,8 @@ def test_goalkeeper_dock_clears_touchline_and_preserves_seeded_layout():
         assert corners(bodies[name])[:, 0].max() < touchline - .05
     grip = np.asarray(paddle.position) + paddle.parts[-1].center
     assert grip[1] - TCP_BOUNDS[0][1] >= .06
-    assert authored_layout_digest(scene.to_dict()).hex() == '595f7a135d04847ddafc3951a76fa2daaa5d9096a9a99b956148d0a964d47df1'
+    frozen = Path(__file__).resolve().parents[1] / 'configs/p1/goalkeeper.json'
+    assert authored_layout_digest(json.loads(frozen.read_text())) == authored_layout_digest(scene.to_dict())
 
 
 def test_stadium_seams_preserve_speed_and_direction():
@@ -200,7 +203,7 @@ def test_dynamic_public_rules_do_not_expose_seeded_private_parameters():
         text=json.dumps(public_task(task,100))
         for private in ['release_interval_s','launch_direction_xy','target_phase_rad','motor_offsets_m','physics_materials']:
             assert private not in text
-        assert 'pauses between requests' in public_task(task,100)['physics']
+        assert '请求间暂停' in public_task(task,100)['physics']
 
 
 def test_start_budget_and_errors_do_not_reveal_grasp_truth():

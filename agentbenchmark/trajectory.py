@@ -63,7 +63,7 @@ class TrajectoryRecorder:
         trace = Trace(frames, self.decision_tick * self.dt, self.dt, self.source,
                       None if self.trigger_tick is None else self.trigger_tick * self.dt)
         trace.validate(self.scene)
-        data = {"schema": "tabletop-trace-v1", **asdict(trace)}
+        data = {"schema": "steadyplay-trace-v1", **asdict(trace)}
         with (self.directory / "trace.json").open("x") as target:
             json.dump(data, target, allow_nan=False)
             target.write("\n")

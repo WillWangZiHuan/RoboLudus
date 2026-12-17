@@ -12,7 +12,10 @@ class DecisionDeadline(Exception):
 
 
 class ApiClock:
-    def __init__(self, mode, deadline_steps):
+    def __init__(self, mode, deadline_steps, clock_divisor=1):
+        if type(clock_divisor) is not int or clock_divisor < 1 or (mode == "paused" and clock_divisor != 1):
+            raise ValueError("Invalid decision clock divisor")
+        self.clock_divisor = clock_divisor
         no_deadline = mode == 'paused' and deadline_steps is None
         if (mode not in MODES or
                 not (no_deadline or type(deadline_steps) is int and deadline_steps > 0)):
@@ -27,7 +30,8 @@ class ApiClock:
 
     def delay_steps(self, elapsed_ns):
         def ticks(ns):
-            return (ns + STEP_NS - 1) // STEP_NS
+            wall_ns_per_tick = STEP_NS * self.clock_divisor
+            return (ns + wall_ns_per_tick - 1) // wall_ns_per_tick
         return ticks(self.total_ns + elapsed_ns) - ticks(self.total_ns)
 
     @staticmethod
@@ -109,7 +113,7 @@ class ApiClock:
         if episode.physics_steps == self.deadline:
             episode.status = 'budget_exhausted'
         session.record({'event': 'api_clock', 'mode': self.mode, **receipt, 'rtt_ns': elapsed,
-                        'begin_tick': begin, 'applied_steps': arrival - begin, 'preapplied_steps': advanced,
+                        'clock_divisor': self.clock_divisor, 'begin_tick': begin, 'applied_steps': arrival - begin, 'preapplied_steps': advanced,
                         'overlapped_steps': overlapped,
                         'end_tick': episode.physics_steps, 'deadline_steps': self.deadline,
                         'command': command, 'feedback': feedback, 'partial_action': truncated,
@@ -121,6 +125,10 @@ def verify_events(config, events, decision_tick, status):
     """Recompute every charged delay from receipt timestamps and the physics trace boundary."""
     total = previous = tick = last_received = 0
     deadline = config['deadline_steps']
+    divisor = config.get('clock_divisor', 1)
+    if type(divisor) is not int or divisor < 1 or (config['mode'] == 'paused' and divisor != 1):
+        return False
+    wall_ns_per_tick = STEP_NS * divisor
     if not events:
         return False
     for seq, event in enumerate(events, 1):
@@ -129,10 +137,10 @@ def verify_events(config, events, decision_tick, status):
             return False
         elapsed = received - sent
         total += elapsed
-        rounded = (total + STEP_NS - 1) // STEP_NS
+        rounded = (total + wall_ns_per_tick - 1) // wall_ns_per_tick
         applied = min(rounded - previous, deadline - tick) if config['mode'] == 'running' else 0
         end = event['end_tick']
-        if (event['mode'] != config['mode'] or event['deadline_steps'] != deadline
+        if (event.get('clock_divisor', 1) != divisor or event['mode'] != config['mode'] or event['deadline_steps'] != deadline
                 or event['begin_tick'] != tick or event['rtt_ns'] != elapsed
                 or event['applied_steps'] != applied or end < tick + applied
                 or (deadline is not None and end > deadline)

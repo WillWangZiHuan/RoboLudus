@@ -69,7 +69,7 @@ def test_native_cli_replays_contacts_by_default(tmp_path):
     trace_path=tmp_path/'trace.json'
     out=tmp_path/'score.json'
     scene_path.write_text(json.dumps(scene.to_dict()))
-    trace_path.write_text(json.dumps({**asdict(trace),'schema':'tabletop-trace-v1','source':'native_capture'}))
+    trace_path.write_text(json.dumps({**asdict(trace),'schema':'steadyplay-trace-v1','source':'native_capture'}))
     command=[sys.executable,str(Path(__file__).resolve().parents[1]/'scripts/evaluate_trace.py'),
              '--scene',str(scene_path),'--trace',str(trace_path),'--output',str(out)]
     missing=subprocess.run(command,capture_output=True,text=True)

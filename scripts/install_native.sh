@@ -21,7 +21,7 @@ python -m pip install 'isaacsim[all,extscache]==5.1.0.0' --extra-index-url https
 python -m pip install -r "$project_root/configs/native-constraints.txt"
 python "$project_root/scripts/configure_native_sources.py"
 python -m pip install -e "$runtime/third_party/curobo[cu12]" --no-build-isolation -c "$project_root/configs/native-constraints.txt"
-python -m pip install -e "$project_root/foundation/RoboTower" -e "$project_root[native]" -c "$project_root/configs/native-constraints.txt"
+python -m pip install -e "$project_root/foundation/RoboTower" -e "$project_root[native,model]" -c "$project_root/configs/native-constraints.txt"
 python "$project_root/scripts/download_assets.py"
 python "$project_root/scripts/verify_foundation.py"
 python -m pip check

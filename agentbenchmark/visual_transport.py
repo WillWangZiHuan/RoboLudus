@@ -20,7 +20,7 @@ import httpx
 from robotower.visual_history import sha
 
 
-VERSION = 'tabletop-response-stream-v5'
+VERSION = 'steadyplay-response-stream-v5'
 
 
 @contextmanager

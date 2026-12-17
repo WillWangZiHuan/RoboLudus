@@ -1,5 +1,4 @@
-"""Produce versioned experiment scorecards from audited AgentBenchmark episode directories."""
-import argparse
+"""P1 scoring entry point and development diagnostics for scripted episodes."""
 import gzip
 import hashlib
 import json
@@ -184,22 +183,6 @@ def score_run(run, *, version=None, legacy_clock_receipt=None):
     return card
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('runs', nargs='+', type=Path)
-    parser.add_argument('--output', type=Path)
-    parser.add_argument('--score-version', choices=('task100-v1', 'task100-v2', SCORE_VERSION, PER_PUCK_VERSION, PUSH_DISTANCE_VERSION))
-    args = parser.parse_args()
-    if args.output and any(args.output.resolve().is_relative_to(run.resolve()) for run in args.runs):
-        parser.error('Store scorecards outside the sealed episodes')
-    records = [score_run(run, version=args.score_version) for run in args.runs]
-    versions = sorted({r['normalized']['version'] for r in records})
-    content = json.dumps(dict(protocol=PROTOCOL, score_version=versions[0] if len(versions)==1 else versions, episodes=records), ensure_ascii=False, indent=2, allow_nan=False)+'\n'
-    if args.output is None:
-        print(content, end='')
-    else:
-        args.output.write_text(content)
-
-
 if __name__ == '__main__':
+    from scripts.score_p1 import main
     main()

@@ -10,11 +10,16 @@
       "op": "move",
       "arm": "right_arm",
       "tcp": [
-        0.086,
-        -0.12,
-        0.831
+        0.187,
+        -0.2,
+        0.8785
       ],
-      "yaw_degrees": -90
+      "orientation_wxyz": [
+        0.707106781,
+        0.0,
+        0.707106781,
+        0.0
+      ]
     },
     {
       "op": "gripper",
@@ -22,263 +27,2820 @@
       "opening": 0
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0822218,
-        -0.1508792,
-        0.8201479
-      ],
-      "orientation_wxyz": [
-        0.589037352,
-        -0.039018444,
-        0.806400401,
-        -0.03508494
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.39242892,
+            1.60000572,
+            1.30387738,
+            -1.29322997,
+            -0.05654489,
+            1.96357607
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0832871,
-        -0.1506859,
-        0.8239853
-      ],
-      "orientation_wxyz": [
-        0.607604424,
-        -0.039287897,
-        0.792476695,
-        -0.035412034
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.35667634,
+            1.61721793,
+            1.27700732,
+            -1.26959704,
+            -0.12078903,
+            1.92904246
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0850948,
-        -0.1501577,
-        0.8332666
-      ],
-      "orientation_wxyz": [
-        0.650631446,
-        -0.034786258,
-        0.757953952,
-        -0.031216085
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.32135279,
+            1.63568324,
+            1.2429042,
+            -1.24044113,
+            -0.19050434,
+            1.89585644
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.085897,
-        -0.1496811,
-        0.845649
-      ],
-      "orientation_wxyz": [
-        0.704193201,
-        -0.023075097,
-        0.70934857,
-        -0.02010181
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.28851759,
+            1.65614392,
+            1.2041505,
+            -1.20800411,
+            -0.26318899,
+            1.86591499
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0851287,
-        -0.149655,
-        0.8564811
-      ],
-      "orientation_wxyz": [
-        0.747898826,
-        -0.010089379,
-        0.663690976,
-        -0.007735515
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.25980656,
+            1.67880169,
+            1.16350768,
+            -1.17461405,
+            -0.33618174,
+            1.84058355
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0836405,
-        -0.1497995,
-        0.8645718
-      ],
-      "orientation_wxyz": [
-        0.778869298,
-        -0.003149907,
-        0.627177251,
-        -0.001178802
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.25781099,
+            1.67928852,
+            1.15861801,
+            -1.16955174,
+            -0.34176508,
+            1.83897696
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0822803,
-        -0.1497134,
-        0.8696717
-      ],
-      "orientation_wxyz": [
-        0.797762721,
-        -0.00518137,
-        0.60294048,
-        -0.00325153
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.25752603,
+            1.67986703,
+            1.15859116,
+            -1.16978735,
+            -0.3425473,
+            1.83870339
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.081449,
-        -0.1492376,
-        0.8722818
-      ],
-      "orientation_wxyz": [
-        0.8071581,
-        -0.015755036,
-        0.589969603,
-        -0.013544295
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.25896103,
+            1.68053071,
+            1.1634773,
+            -1.17536864,
+            -0.33847557,
+            1.83976687
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0818382,
-        -0.1485192,
-        0.8710605
-      ],
-      "orientation_wxyz": [
-        0.802254558,
-        -0.033263658,
-        0.595275296,
-        -0.030470884
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.26213941,
+            1.68132636,
+            1.17321472,
+            -1.186132,
+            -0.32962169,
+            1.84220628
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0837396,
-        -0.1482326,
-        0.8640625
-      ],
-      "orientation_wxyz": [
-        0.775471165,
-        -0.051528245,
-        0.62744262,
-        -0.048011158
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.26709282,
+            1.68234597,
+            1.18762549,
+            -1.20171477,
+            -0.31618287,
+            1.84608858
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0856452,
-        -0.1489883,
-        0.8515343
-      ],
-      "orientation_wxyz": [
-        0.726369007,
-        -0.058564286,
-        0.682626997,
-        -0.054577208
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.27384938,
+            1.6837105,
+            1.20641306,
+            -1.22158645,
+            -0.29847752,
+            1.85149487
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0855885,
-        -0.1500078,
-        0.8376901
-      ],
-      "orientation_wxyz": [
-        0.669532307,
-        -0.045428374,
-        0.740224425,
-        -0.04159993
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.28241808,
+            1.68554905,
+            1.22916464,
+            -1.24509387,
+            -0.27693527,
+            1.85850168
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0844782,
-        -0.1500989,
-        0.8294358
-      ],
-      "orientation_wxyz": [
-        0.633843218,
-        -0.020449394,
-        0.772998348,
-        -0.017267065
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.29277273,
+            1.68797757,
+            1.25536138,
+            -1.27151394,
+            -0.25208019,
+            1.8671614
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0841422,
-        -0.1498363,
-        0.8277115
-      ],
-      "orientation_wxyz": [
-        0.626150145,
-        -0.003981194,
-        0.779691269,
-        -0.001292993
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30483865,
+            1.69108172,
+            1.28439834,
+            -1.30010668,
+            -0.22450766,
+            1.87748542
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0844464,
-        -0.14976,
-        0.8292654
-      ],
-      "orientation_wxyz": [
-        0.633309517,
-        0.000529467,
-        0.77389243,
-        0.003046649
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.31848525,
+            1.69490728,
+            1.31561474,
+            -1.33016292,
+            -0.19485628,
+            1.88943264
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0850251,
-        -0.1498325,
-        0.8327719
-      ],
-      "orientation_wxyz": [
-        0.649181567,
-        -0.004382854,
-        0.760618792,
-        -0.001770916
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.33352593,
+            1.69945943,
+            1.348332,
+            -1.36104219,
+            -0.16377738,
+            1.90290493
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.0857186,
-        -0.149847,
-        0.8394213
-      ],
-      "orientation_wxyz": [
-        0.67810847,
-        -0.018227394,
-        0.734576587,
-        -0.015293883
-      ]
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.3497253,
+            1.70471023,
+            1.38189532,
+            -1.39219905,
+            -0.13190523,
+            1.91774926
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.36681221,
+            1.71061139,
+            1.41571319,
+            -1.42319749,
+            -0.09983105,
+            1.93376543
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.38449582,
+            1.71710901,
+            1.4492893,
+            -1.45371463,
+            -0.06808293,
+            1.95071746
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.40248211,
+            1.72415656,
+            1.48224307,
+            -1.48353538,
+            -0.03711307,
+            1.96834662
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.42048839,
+            1.73172407,
+            1.51431707,
+            -1.51254043,
+            -0.00729222,
+            1.98638432
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.43825432,
+            1.7398023,
+            1.5453721,
+            -1.5406898,
+            0.02108937,
+            2.00456347
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.45554891,
+            1.74840232,
+            1.5753724,
+            -1.56800409,
+            0.04781596,
+            2.02262728
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.47217345,
+            1.75755148,
+            1.60436444,
+            -1.59454524,
+            0.0727369,
+            2.04033528
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.48796121,
+            1.76728718,
+            1.6324526,
+            -1.62039828,
+            0.09575531,
+            2.05746625
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.50277453,
+            1.77764957,
+            1.65977464,
+            -1.64565464,
+            0.11681621,
+            2.07381869
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.51650037,
+            1.78867392,
+            1.68647863,
+            -1.6703976,
+            0.13589504,
+            2.08920915
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.52904506,
+            1.80038327,
+            1.71270214,
+            -1.69468959,
+            0.15298713,
+            2.10346923
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.54032883,
+            1.81278125,
+            1.73855376,
+            -1.7185611,
+            0.16809852,
+            2.11644178
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.5502806,
+            1.82584489,
+            1.76409628,
+            -1.74200059,
+            0.18123813,
+            2.12797702
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.55883345,
+            1.83951731,
+            1.78933083,
+            -1.76494501,
+            0.19241129,
+            2.1379292
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.56592083,
+            1.85369984,
+            1.81418103,
+            -1.78727053,
+            0.20161429,
+            2.14615412
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.57147377,
+            1.86824348,
+            1.83847657,
+            -1.8087831,
+            0.20883005,
+            2.15250816
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.5754191,
+            1.88293991,
+            1.86193612,
+            -1.8292092,
+            0.21402436,
+            2.15684905
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.57767888,
+            1.89751241,
+            1.88415014,
+            -1.84818729,
+            0.21714299,
+            2.15903881
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.57817106,
+            1.91160797,
+            1.90456549,
+            -1.86526114,
+            0.21810941,
+            2.15894903
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.57681164,
+            1.9247926,
+            1.9224755,
+            -1.87987743,
+            0.21682359,
+            2.15646884
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.57351851,
+            1.93655285,
+            1.93702123,
+            -1.89139088,
+            0.21316224,
+            2.15151522
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.56821726,
+            1.94630783,
+            1.94721177,
+            -1.8990811,
+            0.20698146,
+            2.14404569
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.56084939,
+            1.95343606,
+            1.9519722,
+            -1.90218602,
+            0.19812293,
+            2.13407239
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.55138305,
+            1.95732054,
+            1.95022581,
+            -1.89995497,
+            0.18642525,
+            2.12167656
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.5398267,
+            1.95741168,
+            1.94100988,
+            -1.89172081,
+            0.17174184,
+            2.10702161
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.5262451,
+            1.9533014,
+            1.92361317,
+            -1.87698403,
+            0.15396673,
+            2.09036259
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.51077668,
+            1.94479543,
+            1.89771081,
+            -1.85549514,
+            0.13306793,
+            2.07204949
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.49364945,
+            1.93196662,
+            1.86346545,
+            -1.82731744,
+            0.10912624,
+            2.05252195
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.47519152,
+            1.91517365,
+            1.82156801,
+            -1.7928551,
+            0.0823736,
+            2.03229328
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.45583046,
+            1.89503716,
+            1.77320494,
+            -1.75283855,
+            0.05322228,
+            2.01192306
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.43607679,
+            1.87237531,
+            1.71995638,
+            -1.70826991,
+            0.02227389,
+            1.9919799
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.41648917,
+            1.8481105,
+            1.66364387,
+            -1.66033944,
+            -0.00970073,
+            1.97299815
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.39762495,
+            1.82316593,
+            1.60615464,
+            -1.61032902,
+            -0.04181384,
+            1.95543516
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.37998556,
+            1.79837265,
+            1.54927233,
+            -1.55951915,
+            -0.07313868,
+            1.93963695
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.36396936,
+            1.7744041,
+            1.49454071,
+            -1.50911219,
+            -0.10279791,
+            1.92581884
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.34984302,
+            1.75174673,
+            1.44317807,
+            -1.46017842,
+            -0.1300436,
+            1.91406428
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.33773603,
+            1.73070503,
+            1.39604699,
+            -1.41362506,
+            -0.15431331,
+            1.90434051
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.32765578,
+            1.71143117,
+            1.35367227,
+            -1.37018429,
+            -0.17525449,
+            1.89652579
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.31951536,
+            1.69396638,
+            1.31629147,
+            -1.33041513,
+            -0.19271873,
+            1.89044121
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.31316563,
+            1.67828295,
+            1.2839213,
+            -1.2947148,
+            -0.20673333,
+            1.88588067
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.3084245,
+            1.66431925,
+            1.25642565,
+            -1.26333677,
+            -0.21746043,
+            1.88263495
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30510018,
+            1.65200511,
+            1.23357609,
+            -1.23641298,
+            -0.22515268,
+            1.88050817
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30300724,
+            1.64127761,
+            1.21510059,
+            -1.21397873,
+            -0.23011229,
+            1.87932718
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30197668,
+            1.63208929,
+            1.2007197,
+            -1.19599796,
+            -0.23265697,
+            1.8789455
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30186126,
+            1.62441113,
+            1.19017164,
+            -1.18238734,
+            -0.23309407,
+            1.87924361
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30253794,
+            1.61823264,
+            1.1832284,
+            -1.17303778,
+            -0.23170262,
+            1.88012741
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30390843,
+            1.61356052,
+            1.17970536,
+            -1.16783218,
+            -0.22872192,
+            1.88152582
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30589892,
+            1.61041711,
+            1.17946621,
+            -1.16665926,
+            -0.22434522,
+            1.88338861
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.30845939,
+            1.60883898,
+            1.18242493,
+            -1.16942326,
+            -0.2187171,
+            1.88568442
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.31156292,
+            1.60887605,
+            1.18854573,
+            -1.17604974,
+            -0.21193327,
+            1.8883995
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.31520501,
+            1.61059095,
+            1.19784154,
+            -1.1864878,
+            -0.2040421,
+            1.89153697
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.31940301,
+            1.61405858,
+            1.2103713,
+            -1.20070903,
+            -0.19504741,
+            1.89511654
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.32419549,
+            1.61936542,
+            1.22623584,
+            -1.21870325,
+            -0.18491243,
+            1.89917459
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.32964124,
+            1.62660819,
+            1.24557194,
+            -1.24047143,
+            -0.17356518,
+            1.90376445
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.33581772,
+            1.6358914,
+            1.26854388,
+            -1.2660157,
+            -0.16090561,
+            1.90895654
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.34281821,
+            1.6473231,
+            1.29533148,
+            -1.29532674,
+            -0.14681541,
+            1.91483799
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
+    },
+    {
+      "op": "act",
+      "control": {
+        "right_arm_joint_state": {
+          "position": [
+            0.35074732,
+            1.66100825,
+            1.32611383,
+            -1.32836879,
+            -0.13117081,
+            1.92151118
+          ]
+        },
+        "left_arm_joint_state": {
+          "position": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            0.0,
+            0.0
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            0.044,
+            0.044
+          ]
+        }
+      },
+      "physics_steps": 50
     },
     {
       "op": "submit",
-      "reason": "Completed the fixed time window."
+      "reason": "完成固定时间窗"
     }
   ]
 }

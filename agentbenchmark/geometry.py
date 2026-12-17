@@ -115,7 +115,7 @@ class Scene:
                     del part['density_override']
             if not body['bore_radius']:
                 del body['bore_radius']
-        return {'schema': 'tabletop-scene-v1', 'status': 'development_unvalidated',
+        return {'schema': 'steadyplay-scene-v1', 'status': 'development_unvalidated',
                 'units': 'metres_kg_seconds', 'frame': 'tabletop_relative_z_up',
                 'world_tabletop_z_m': .765, **data}
 

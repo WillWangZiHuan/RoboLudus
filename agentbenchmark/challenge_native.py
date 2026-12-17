@@ -22,13 +22,13 @@ class ChallengeEnv(AgentBenchmarkEnv):
         self.clock=0
         if self.task_scene.task=='pendulums':
             from .dynamic_motors import MotorDriver
-            self.reference=MotorDriver(self.task_scene,self.stage,'/World/Tabletop',self.tabletop_z,self.device)
+            self.reference=MotorDriver(self.task_scene,self.stage,'/World/SteadyPlay',self.tabletop_z,self.device)
         if self.task_scene.task=='bins':
             from .water_tanks import WaterTanks
             from .water_display import WaterDisplay
             self.water=WaterTanks(self.task_scene.parameters)
             self.water_tick=0
-            self.water_display=WaterDisplay(self.stage,'/World/Tabletop',self.water)
+            self.water_display=WaterDisplay(self.stage,'/World/SteadyPlay',self.water)
         if self.task_scene.task in ('bins','mirror'):
             import carb.settings
             settings=carb.settings.get_settings()
@@ -42,7 +42,7 @@ class ChallengeEnv(AgentBenchmarkEnv):
                 settings.set_float('/rtx/translucency/worldEps',.0002)
         if self.task_scene.task=='mirror':
             from .beam_display import BeamDisplay
-            root='/World/Tabletop'
+            root='/World/SteadyPlay'
             self.beam=BeamDisplay(self.stage,root)
             self.target_position=UsdGeom.Xformable(self.stage.GetPrimAtPath(root+'/target')).GetOrderedXformOps()[0]
 

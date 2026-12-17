@@ -5,8 +5,8 @@ import random
 from .geometry import Body, Part, Scene, quat
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = {'tower': 'Tower building', 'jenga': 'Block extraction', 'cantilever': 'Cantilever building',
-         'rods': 'Rod withdrawal', 'rocker': 'Rocker loading', 'domino': 'Domino repair'}
+NAMES = {'tower': '搭高塔', 'jenga': '抽积木', 'cantilever': '悬空叠木',
+         'rods': '抽杆保球', 'rocker': '摇摆装货', 'domino': '扶正骨牌'}
 
 
 def box(name, size, pos, **kwargs): return Body(name, [Part('box', size)], pos, **kwargs)
@@ -44,7 +44,7 @@ def tower():
         bodies.append(Body(name, parts, (*xy, .002), density=materials.DENSITY,
                            color=WOOD_STAINS[len(bodies)-1]))
     return Scene('tower', NAMES['tower'], bodies, {'source_material_version': materials.MATERIAL_VERSION,
-                  'source': 'foundation/RoboTower/src/robotower/materials.py',
+                  'source': '底层/RoboTower/src/robotower/materials.py',
                   'layout_id': 'front-central-surround-v2', 'build_zone': deepcopy(BUILD_ZONE)})
 
 

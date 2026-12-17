@@ -79,6 +79,10 @@ class AgentBenchmarkEnv(TaskEnv):
 
     def _post_setup_scene(self, sim):
         super()._post_setup_scene(sim)
+        # Isaac Lab positions this viewport camera immediately after scene setup.
+        # A headless Kit stage can finish loading before the viewport creates it.
+        if not self.stage.GetPrimAtPath("/OmniverseKit_Persp"):
+            UsdGeom.Camera.Define(self.stage, "/OmniverseKit_Persp")
         for camera in self.camera_manager.cameras[0]:
             camera.set_vertical_aperture(camera.get_horizontal_aperture() * 480 / 640, False)
         paths = mount_scene(self.stage, self.asset, self.task_scene, self.tabletop_z)
@@ -94,7 +98,7 @@ class AgentBenchmarkEnv(TaskEnv):
                 actor_names[path] = body.name
         if self.task_scene.task == "domino":
             self._create_trigger()
-            actor_names["/World/TabletopTrigger"] = "trigger"
+            actor_names["/World/SteadyPlayTrigger"] = "trigger"
         for prim in self.stage.Traverse():
             path = str(prim.GetPath())
             if re.search(r"/robot\d+/", path.lower()) and prim.HasAPI(UsdPhysics.RigidBodyAPI):
@@ -112,7 +116,7 @@ class AgentBenchmarkEnv(TaskEnv):
         self.trigger_direction = rotation(pose[3:])[:, 0]
         self.trigger_start = np.asarray(pose[:3]) - .030 * self.trigger_direction
         self.trigger_start[2] = self.tabletop_z + .045
-        path = "/World/TabletopTrigger"
+        path = "/World/SteadyPlayTrigger"
         shape = UsdGeom.Sphere.Define(self.stage, path)
         shape.CreateRadiusAttr(.004)
         shape.AddTranslateOp().Set(Gf.Vec3d(*self.trigger_start))
@@ -350,3 +354,4 @@ class AgentBenchmarkEnv(TaskEnv):
 
 
 # Historical controllers import this class by its original name.
+SteadyPlayEnv = AgentBenchmarkEnv

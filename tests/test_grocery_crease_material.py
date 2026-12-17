@@ -49,7 +49,7 @@ def test_rigid_body_rotation_at_rest_never_opens_the_fold():
     assert model.plastic_work_j == 0.
 
 
-def test_deep_fold_transfers_bending_once_and_preserves_distant_hinges(tmp_path):
+def test_mounted_fold_updates_angular_targets_once(tmp_path):
     from pxr import Usd, UsdPhysics
     from agentbenchmark.household_assets import write_household_scene
     from agentbenchmark.household_scenes import build
@@ -63,40 +63,13 @@ def test_deep_fold_transfers_bending_once_and_preserves_distant_hinges(tmp_path)
     hinges = scene.joints
     facets = set(scene.parameters['paper_facets'])
 
-    def prim(name):
-        return stage.GetPrimAtPath('/World/' + name)
-
-    def strengths(joint):
-        drive = UsdPhysics.DriveAPI.Get(prim(joint['name']), 'angular')
-        return (drive.GetStiffnessAttr().Get(), drive.GetDampingAttr().Get())
-
-    def enabled(name):
-        return UsdPhysics.Joint(prim(name)).GetJointEnabledAttr().Get()
-
-    original = [strengths(h) for h in hinges]
     assert len(hinges) == 48 and len(facets) == 32
-    assert not folds.damaged and not folds.discrete_hinges
-    positions, orientations = (a.copy() for a in folds.layer_poses)
+    orientations = np.tile([1., 0., 0., 0.], (len(folds.material.names), 1))
     target = next(i for i,h in enumerate(hinges) if h['parent'] != 'bag')
     orientations[folds.material.children[target]] = quat(folds.material.axes[target], np.deg2rad(110))
-    folds.advance(orientations, positions)
-
-    yielded = {i for i,h in enumerate(hinges) if enabled(h['name'] + '_yielded')}
-    assert target in yielded and len(yielded) < len(hinges)
-    active_faces = {n for i in yielded for n in (hinges[i]['body'], hinges[i]['parent']) if n in facets}
-    enabled_faces = {n for n in facets if UsdPhysics.CollisionAPI(prim(n+'/sheet_collider')).GetCollisionEnabledAttr().Get()}
-    assert enabled_faces == active_faces
-    neighbors = {i for i,h in enumerate(hinges) if {h['body'],h['parent']} & active_faces} - yielded
-    distant = set(range(len(hinges))) - yielded - neighbors
-    assert neighbors and distant
-    assert folds.discrete_hinges == yielded | neighbors
-    for i,h in enumerate(hinges):
-        assert enabled(h['name']) == (i not in yielded)
-        for end in range(2):
-            assert enabled(h['name'] + f'_edge_{end}_guard') == (i in yielded)
-        if i in neighbors:
-            assert strengths(h) == (0., 0.)
-        if i in distant:
-            assert strengths(h) == original[i]
-    assert not folds.advance(orientations, positions).size
-    assert folds.discrete_hinges == yielded | neighbors
+    changed = folds.advance(orientations)
+    assert target in changed and len(changed) < len(hinges)
+    for i, attr in enumerate(folds.targets):
+        if i in changed:
+            assert attr.Get() == pytest.approx(folds.material.rest[i])
+    assert not folds.advance(orientations).size

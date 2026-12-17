@@ -107,6 +107,8 @@ def run_episode(row, model, directory, timeout, streaming, experience=None, froz
                '--task', row['task'], '--seed', str(row['seed']), '--output', str(episode),
                '--api-clock', row['mode'], '--budget', str(budget)]
     command += ['--render-mode', render_mode]
+    if row.get('clock_divisor', 1) != 1:
+        command += ['--clock-divisor', str(row['clock_divisor'])]
     if row['deadline_steps'] is not None:
         command += ['--deadline-steps', str(row['deadline_steps'])]
     if frozen_scene is not None:

@@ -123,6 +123,24 @@ def test_concurrent_automatic_shots_exhaust_a_deck(tmp_path):
         previous=current
 
 
+def test_official_bank_matches_measured_unopposed_shots():
+    import json
+    from pathlib import Path
+    report=json.loads((Path(__file__).resolve().parent/'data/goalkeeper_shots.json').read_text())
+    assert [row['case_id'] for row in report['shots']]==list(QUALIFIED_SHOTS)
+    for row in report['shots']:
+        p=build('goalkeeper',row['seed']).parameters
+        assert row['kind']==p['shot_kind']
+        assert row['start_x_m']==pytest.approx(p['launch_x_m'])
+        assert row['yaw_rad']==pytest.approx(p['launch_yaw_rad'])
+        assert len(row['crossings'])==2
+        for crossing in row['crossings']:
+            x,y,z=crossing['ball_center_m']
+            radius=p['ball_radius_m']
+            assert crossing['entered'] and y==pytest.approx(p['goal_y_m']-radius)
+            assert abs(x)+radius<p['goal_halfwidth_m'] and z+radius<p['crossbar_underside_m']
+
+
 def test_seeded_targets_match_physical_objects():
     from agentbenchmark.challenge_evaluation import target
     from agentbenchmark.dynamic_scenes import GREEN

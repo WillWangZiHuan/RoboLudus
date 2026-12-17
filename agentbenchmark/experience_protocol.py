@@ -15,7 +15,7 @@ def load_json(path):
 
 def practice_material(folder, include_images):
     """Derive the transfer packet exclusively from a verified practice episode."""
-    receipt = load_json(folder / 'archive_verification.json')
+    receipt = load_json(folder / '归档核验.json')
     condition = load_json(folder / 'policy/condition.json')
     if not receipt['scored'] or receipt['task'] != 'curling' or condition['experience']['round'] not in (1, 2, 3):
         raise ValueError('Expected a scored practice round')
@@ -57,17 +57,17 @@ def packet(spec):
         memory.append(row)
         images.extend(pictures)
     instruction = (
-        'This evaluation has five curling episodes. The first three are practice and each has its own score. '
-        'Episodes 4 and 5 reset independently, use the same access to practice records and determine the assessment mean. Each episode permits one legal empty-gripper stroke per puck and up to 100 environment requests. '
-        'Each action supplies three current views. You may request up to six individual historical images per episode. These lookups are counted separately while physics is paused. '
-        'Use the reason field at practice submission to record a note. The first 400 characters are retained. Every episode starts a new session. '
-        'Practice records can contain your notes, episode scores and head-camera images from the start and immediately before submission. Any such images appear only at the first decision. '
-        f'This is episode {number} ({"practice" if number <= 3 else "assessment"}).'
+        '这是一项五局桌面冰壶评测。前三局供试练，每局单独记录得分。第4、5局才计正式平均分，'
+        '这两局独立重置，使用相同的练习记录访问条件。每局三枚盘各可用空夹爪合法推一次，最多100次环境请求。'
+        '当前三路画面随动作自动提供。每局可以自行选择至多6次单张历史画面查询，另计次数，仿真暂停。'
+        '每次练习提交时可用 reason 留下自己的经验，保存前400个字符。每局新开会话。'
+        '练习记录可能包括本人笔记、每局总分，以及开局和提交前的头部照片；有照片时仅在本局首次决策展示。'
+        f'现在是第{number}局（{"练习" if number <= 3 else "正式积分"}）。'
     )
     if memory:
-        instruction += '\nYour practice records (JSON) follow.\n' + json.dumps(memory, ensure_ascii=False)
+        instruction += '\n以下是自己的练习记录（JSON）。\n' + json.dumps(memory, ensure_ascii=False)
     else:
-        instruction += '\nThis episode starts with an empty practice record.'
+        instruction += '\n本局从空白练习记录开始。'
     return instruction, images
 
 
@@ -77,7 +77,7 @@ def attach_review(body, images):
     initial = next(row for row in body['input'] if row.get('role') == 'user')
     for picture in images:
         initial['content'].extend([
-            {'type':'input_text','text':f"Practice episode {picture['round']}, step {picture['step']}, head camera"},
+            {'type':'input_text','text':f"练习第{picture['round']}局 第{picture['step']}步 头部历史画面"},
             {'type':'input_image','image_url':'data:image/png;base64,'+picture['data']},
         ])
     return body

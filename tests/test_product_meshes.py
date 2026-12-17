@@ -15,21 +15,23 @@ def test_detailed_shells_keep_exact_colliders_and_resolved_assets(task,tmp_path)
     writer(scene,path);stage=Usd.Stage.Open(str(path))
     colliders=[p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI)]
     disabled={str(p.GetPath()) for p in colliders if not UsdPhysics.CollisionAPI(p).GetCollisionEnabledAttr().Get()}
-    sheets = {f'/World/{name}/sheet_collider' for name in scene.parameters.get('paper_facets', {})}
     debris = {f'/World/{name}/shape_0' for name in scene.parameters.get('debris_visual_hulls', ())}
-    assert disabled == debris | sheets
+    assert disabled == debris
     assert len(colliders)-len(disabled)==sum(len(b.parts) for b in scene.bodies)
     for body in scene.bodies:
         prim=stage.GetPrimAtPath('/World/'+body.name)
         visual=stage.GetPrimAtPath('/World/'+body.name+'/rebuilt')
-        assert visual and any(p.IsA(UsdGeom.Mesh) for p in Usd.PrimRange(visual))
+        direct = task == 'mirror' and body.name in ('mirror', 'mirror_yoke', 'mirror_rest')
+        if direct:
+            assert not visual
+        else:
+            assert visual and any(p.IsA(UsdGeom.Mesh) for p in Usd.PrimRange(visual))
         for child in prim.GetChildren():
             if child.HasAPI(UsdPhysics.CollisionAPI):
-                assert UsdGeom.Imageable(child).GetVisibilityAttr().Get()=='invisible'
+                assert (UsdGeom.Imageable(child).GetVisibilityAttr().Get()=='invisible') == (not direct)
         assert prim.HasAPI(UsdPhysics.RigidBodyAPI)==(not body.static)
         if not body.static:assert UsdPhysics.MassAPI(prim).GetMassAttr().Get()==pytest.approx(body.mass_properties()[0],rel=1e-6)
     hulls={f'/World/{name}/rebuilt/part_0' for name in scene.parameters.get('debris_visual_hulls',())}
-    hulls.update(sheets)
     for prim in stage.Traverse():
         if prim.IsA(UsdGeom.Mesh):
             mesh=UsdGeom.Mesh(prim);points=np.asarray(mesh.GetPointsAttr().Get());indices=np.asarray(mesh.GetFaceVertexIndicesAttr().Get())

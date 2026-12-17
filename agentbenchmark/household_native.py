@@ -10,7 +10,6 @@ class HouseholdEnv(AgentBenchmarkEnv):
         self.household=None;self.visible_clean=set();self.visible_broken=False
         self.contact_substeps=[]
         self.paper_creases=None
-        self.paper_bending=None
         self.crease_steps=0
         self.crease_log=None
         super().__init__(*args,**kwargs)
@@ -39,8 +38,6 @@ class HouseholdEnv(AgentBenchmarkEnv):
 
     def sim_step(self,render=True):
         for index in range(self.substeps):
-            if self.paper_bending is not None:
-                self.paper_bending.step()
             super().sim_step(render=render and index==self.substeps-1)
             if self.substeps>1 and self.physics_observer is not None:
                 sample={'pairs':self.contacts.current_pairs(),'event_end':len(self.contacts.events)}
@@ -56,8 +53,8 @@ class HouseholdEnv(AgentBenchmarkEnv):
 
         if self.paper_creases is not None:
             model=self.paper_creases.material
-            poses=[self.objects[name].get_world_pose() for name in model.names]
-            changed=self.paper_creases.advance([q.tolist() for _,q in poses],[p.tolist() for p,_ in poses])
+            quats=[self.objects[name].get_world_pose()[1].tolist() for name in model.names]
+            changed=self.paper_creases.advance(quats)
             self.crease_steps+=1
             if len(changed):
                 self.crease_log.write(json.dumps({'control_step_since_reset':self.crease_steps,
@@ -71,58 +68,13 @@ class HouseholdEnv(AgentBenchmarkEnv):
             self.scene_manager._tables[0].set_collision_approximation("boundingCube")
         if self.task_scene.parameters.get('crease_material')=='elastic-plastic-fold-v1':
             from .paper_creases import MountedPaperCreases
-            from .household_assets import _exclude_external_shapes_from_paper_inner
-            from pxr import UsdPhysics
-            sheet_root='/World/Tabletop'
-            paper_names=list(self.task_scene.parameters['paper_facets'])
-            sheets=[self.stage.GetPrimAtPath(sheet_root+'/'+n+'/sheet_collider') for n in paper_names]
-            assert len(sheets)==32 and all(s.IsValid() for s in sheets)
-            room={str(p.GetPath()) for p in self.stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI) and not str(p.GetPath()).startswith(sheet_root+'/')}
-            fixtures={key:sorted(p for p in room if key in p) for key in ('/Table/','/Ground/','/robot0/','/robot1/')}
-            assert all(fixtures.values()),fixtures
-            def missing(sheet):
-                recorded={str(p) for p in UsdPhysics.FilteredPairsAPI(sheet).GetFilteredPairsRel().GetTargets()}
-                return len(room-recorded)
-            before=[missing(p) for p in sheets]
-            _exclude_external_shapes_from_paper_inner(self.stage,self.task_scene,sheet_root)
-            after=[missing(p) for p in sheets]
-            assert not any(after),after
-            (self.output/'sheet-room-filters.json').write_text(json.dumps({'room_shapes':len(room),'sheets':len(sheets),'external_group_sizes':{k:len(v) for k,v in fixtures.items()},'missing_by_sheet_before':before,'missing_by_sheet_after':after},indent=2))
-            self.paper_creases=MountedPaperCreases(self.task_scene,self.stage,'/World/Tabletop')
-            from .paper_bending import YieldedPaperBending
-            self.paper_bending=YieldedPaperBending(self.task_scene,self.paper_creases,self.stage,'/World/Tabletop',self.dt/self.substeps)
+            self.paper_creases=MountedPaperCreases(self.task_scene,self.stage,'/World/SteadyPlay')
             self.crease_log=gzip.open(self.output/'paper_crease_updates.jsonl.gz','xt',compresslevel=1)
 
     def _post_setup_scene(self,sim):
         super()._post_setup_scene(sim)
-        if self.task_scene.task == 'grocery' and 'paper_facets' in self.task_scene.parameters:
-            self._bind_wrist_housing_material()
         if 'paper_solver_iterations' in self.task_scene.parameters:
             self._record_paper_solver()
-
-    def _bind_wrist_housing_material(self):
-        from pxr import Sdf, Usd, UsdPhysics, UsdShade
-
-        coating = UsdShade.Material.Define(self.stage, '/World/WristHousingMaterial')
-        material = UsdPhysics.MaterialAPI.Apply(coating.GetPrim())
-        material.CreateStaticFrictionAttr(.15)
-        material.CreateDynamicFrictionAttr(.1125)
-        material.CreateRestitutionAttr(0.)
-        coating.GetPrim().AddAppliedSchema('PhysxMaterialAPI')
-        coating.GetPrim().CreateAttribute('physxMaterial:frictionCombineMode',
-                                          Sdf.ValueTypeNames.Token).Set('min')
-        links = {'link4', 'link5', 'link6', 'camera', 'camera_base'}
-        applied = []
-        for path, name in self.contacts.actor_names.items():
-            if not name.startswith('robot:') or path.rsplit('/', 1)[-1] not in links:
-                continue
-            for prim in Usd.PrimRange(self.stage.GetPrimAtPath(path)):
-                if prim.HasAPI(UsdPhysics.CollisionAPI):
-                    binding = UsdShade.MaterialBindingAPI.Apply(prim)
-                    binding.Bind(coating, bindingStrength=UsdShade.Tokens.strongerThanDescendants,
-                                 materialPurpose='physics')
-                    applied.append(str(prim.GetPath()))
-        (self.output/'wrist_material.json').write_text(json.dumps(applied, indent=2)+'\n')
 
     def _record_paper_solver(self):
         from pxr import PhysxSchema,UsdPhysics
@@ -165,15 +117,13 @@ class HouseholdEnv(AgentBenchmarkEnv):
         update_contact_record(self.household,self.household_frame,row,self.episode.status=='running',self.substeps)
         report=self.household.report()
         for i in set(report['cleaned_cells'])-self.visible_clean:
-            UsdGeom.Imageable(self.stage.GetPrimAtPath(f'/World/Tabletop/stains/cell_{i}')).MakeInvisible()
+            UsdGeom.Imageable(self.stage.GetPrimAtPath(f'/World/SteadyPlay/stains/cell_{i}')).MakeInvisible()
             self.visible_clean.add(i)
         if report['egg_broken'] and not self.visible_broken:
-            UsdGeom.Imageable(self.stage.GetPrimAtPath('/World/Tabletop/eggs/damage')).MakeVisible()
+            UsdGeom.Imageable(self.stage.GetPrimAtPath('/World/SteadyPlay/eggs/damage')).MakeVisible()
             self.visible_broken=True
 
     def close(self):
-        if self.paper_bending is not None:
-            (self.output/'paper-bending.json').write_text(json.dumps(self.paper_bending.receipt(),indent=2))
         if self.crease_log is not None:
             self.crease_log.close()
         super().close()

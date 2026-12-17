@@ -1,0 +1,30 @@
+[
+  {
+    "index": 6,
+    "task": "wipe",
+    "sheet_inputs": {
+      "B41": 0.8492647058823529,
+      "B42": 0,
+      "B43": 1
+    },
+    "score": 50.96
+  },
+  {
+    "index": 13,
+    "task": "catch",
+    "sheet_inputs": {
+      "B92": 3,
+      "B93": 3,
+      "B94": 1
+    },
+    "score": 75.0
+  },
+  {
+    "index": 19,
+    "task": "bins",
+    "sheet_inputs": {
+      "B122": 3.68
+    },
+    "score": 20.44
+  }
+]

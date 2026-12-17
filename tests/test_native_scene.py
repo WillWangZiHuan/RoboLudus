@@ -25,8 +25,8 @@ def test_task_composition_preserves_geometry_and_moves_joint_anchor(task, tmp_pa
     UsdGeom.Xform.Define(stage, "/World")
     UsdPhysics.Scene.Define(stage, "/World/Physics")
     paths = mount_scene(stage, asset, scene, .765)
-    assert not stage.GetPrimAtPath("/World/Tabletop/table").IsActive()
-    assert not stage.GetPrimAtPath("/World/Tabletop/Physics").IsActive()
+    assert not stage.GetPrimAtPath("/World/SteadyPlay/table").IsActive()
+    assert not stage.GetPrimAtPath("/World/SteadyPlay/Physics").IsActive()
     assert stage.GetPrimAtPath("/World/Physics").IsActive()
     cache = UsdGeom.XformCache()
     for body in scene.bodies:
@@ -39,6 +39,6 @@ def test_task_composition_preserves_geometry_and_moves_joint_anchor(task, tmp_pa
                 for target in rel.GetTargets():
                     assert stage.GetPrimAtPath(target), str(target)
     for entry in scene.joints:
-        joint = UsdPhysics.RevoluteJoint.Get(stage, "/World/Tabletop/" + entry["name"])
+        joint = UsdPhysics.RevoluteJoint.Get(stage, "/World/SteadyPlay/" + entry["name"])
         assert str(joint.GetBody1Rel().GetTargets()[0]) == paths[entry["body"]]
         np.testing.assert_allclose(joint.GetLocalPos0Attr().Get(), np.asarray(entry["world_anchor"]) + [0, 0, .765], atol=1e-7)

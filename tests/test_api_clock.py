@@ -393,3 +393,25 @@ def test_waiting_for_provider_really_overlaps_physics(tmp_path):
         assert event['overlapped_steps'] == event['applied_steps'] == 25
     finally:
         session.close()
+
+
+@pytest.mark.parametrize('divisor', [10, 20])
+def test_scaled_clock_preserves_raw_receipts_and_cumulative_rounding(tmp_path, divisor):
+    backend = ClockFixture('tower')
+    session = Session(backend, tmp_path, 'synthetic_fixture', lambda p: None)
+    config = dict(mode='running', deadline_steps=1000, clock_divisor=divisor)
+    session.api_clock = ApiClock(**config)
+    try:
+        session.start()
+        tick_ns = 4_000_000 * divisor
+        session.request(envelope(1, 0, tick_ns - 1, {'op': 'observe'}))
+        session.request(envelope(2, tick_ns, tick_ns + 1, {'op': 'observe'}))
+        session.request(envelope(3, tick_ns + 1, 2 * tick_ns + 2, {'op': 'submit', 'reason': 'test'}))
+        events = [event for line in (tmp_path / 'events.jsonl').read_text().splitlines()
+                  if (event := json.loads(line))['event'] == 'api_clock']
+        assert [event['applied_steps'] for event in events] == [1, 0, 2]
+        assert [event['rtt_ns'] for event in events] == [tick_ns - 1, 1, tick_ns + 1]
+        assert verify_events(config, events, events[-1]['end_tick'], 'submitted')
+        assert not verify_events(dict(config, clock_divisor=1), events, events[-1]['end_tick'], 'submitted')
+    finally:
+        session.close()

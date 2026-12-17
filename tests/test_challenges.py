@@ -209,3 +209,27 @@ def test_displayed_path_stops_at_first_obstruction_on_each_leg():
     f.poses['mirror'][0]=.25
     terminal,second,spot_on_screen=optical_path(p,f)
     assert terminal[2]<=.0541 and second is None and spot_on_screen is None
+
+
+def test_side_handle_tracks_target_around_fixed_pivot():
+    from scipy.spatial.transform import Rotation
+    from agentbenchmark.challenge_optics import optical_path
+    from agentbenchmark.challenge_evaluation import target
+
+    scene = build('mirror', 1001)
+    p = scene.parameters
+    pivot = np.asarray(p['mirror_pivot'])
+    frame = sample(scene, 0)
+    for t in np.linspace(0, 18, 91):
+        ray = target(p, t) - pivot
+        normal = ray / np.linalg.norm(ray) - p['direction']
+        normal /= np.linalg.norm(normal)
+        roll, pitch = -np.arctan2(normal[1], normal[2]), np.arcsin(normal[0])
+        assert np.max(np.abs(np.degrees([roll, pitch]))) < 25
+        yoke = Rotation.from_euler('x', roll)
+        mirror = Rotation.from_euler('XY', [roll, pitch])
+        frame.poses['mirror_yoke'] = [*pivot, *yoke.as_quat(scalar_first=True)]
+        frame.poses['mirror'] = [*(pivot - mirror.apply([0, 0, .004])), *mirror.as_quat(scalar_first=True)]
+        hit, _, illuminated = optical_path(p, frame)
+        assert hit == pytest.approx(pivot)
+        assert illuminated == pytest.approx(target(p, t))

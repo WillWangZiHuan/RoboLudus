@@ -27,7 +27,7 @@ def actor(name):
     if name.startswith('fixture:'):
         path=name.removeprefix('fixture:').split('/')
         if 'Table' in path:return 'table'
-        if 'Tabletop' in path:return path[path.index('Tabletop')+1]
+        if 'SteadyPlay' in path:return path[path.index('SteadyPlay')+1]
     return name
 
 

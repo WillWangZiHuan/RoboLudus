@@ -161,6 +161,31 @@ def test_pile_must_follow_a_held_bristle_stroke_through_the_pan(case,tmp_path):
         assert evaluate(scene,trace,contact_report)['disposed']==[receiver]
 
 
+def test_recorded_pile_pushes_transmit_through_real_crumbs():
+    from pathlib import Path
+    from agentbenchmark.dynamic_contacts import opposing_fingers
+    from agentbenchmark.sweep_pushes import BrushPushes
+    scene=build('sweep')
+    path=Path(__file__).parent/'data'/'sweep_bristle_chains.json.gz'
+    with gzip.open(path,'rt') as stream:
+        runs=json.load(stream)
+    expected=[['brush','crumb_10','crumb_06'],['brush','crumb_11','crumb_07','crumb_03']]
+    for rows,chain in zip(runs['windows'],expected,strict=True):
+        state=BrushPushes(scene,runs['dt_s'])
+        for row in rows:
+            poses={b.name:[*b.position,*b.q] for b in scene.bodies}
+            poses.update(row['poses'])
+            neighbors={}
+            for a,b in row['pairs']:
+                neighbors.setdefault(a,set()).add(b)
+                neighbors.setdefault(b,set()).add(a)
+            grips=[opposing_fingers({n for n in neighbors.get(tool,()) if n.startswith('robot:')})
+                   for tool in ('brush','dustpan')]
+            frame=Frame(row['tick']*runs['dt_s'],poses,[])
+            state.update(frame,row,neighbors,*grips)
+        assert state.evidence[chain[-1]]['path']==chain
+
+
 @pytest.mark.parametrize('case', ['stacked', 'lateral', 'downward', 'floor_graze', 'resting_on_table',
                                   'bin_braced', 'outside', 'unbrushed_lower', 'brush_only', 'released_pan'])
 def test_pan_stack_needs_eligible_crumbs_and_upward_support_from_the_held_pan(case):
@@ -202,29 +227,3 @@ def test_pan_stack_needs_eligible_crumbs_and_upward_support_from_the_held_pan(ca
     assert (upper in loaded) == (case == 'stacked')
     if case == 'stacked':
         assert load.stack_evidence[upper]['lower'] == [lower]
-
-
-@pytest.mark.parametrize('crumb_count', [2, 3])
-def test_bristle_impulse_reaches_the_end_of_a_moving_pile(crumb_count):
-    from agentbenchmark.sweep_pushes import BrushPushes
-
-    scene = build('sweep')
-    chain = ['brush', *scene.parameters['debris'][:crumb_count]]
-    bristle = scene.parameters['brush_bristle_colliders'][0]
-    state = BrushPushes(scene, .004)
-    for tick in range(3):
-        poses = {b.name: [*b.position, *b.q] for b in scene.bodies}
-        poses['dustpan'][:3] = [.13, -.19, .009]
-        for index, actor in enumerate(chain):
-            poses[actor][:3] = [.13, -.26 + index * .01 + tick * .002, .006]
-        events = []
-        neighbors = {}
-        for previous, current in zip(chain, chain[1:]):
-            neighbors.setdefault(previous, set()).add(current)
-            neighbors.setdefault(current, set()).add(previous)
-            collider = bristle if previous == 'brush' else 'shape_0'
-            events.append(dict(actors=[previous, current], actual_contact=True,
-                               colliders=[previous + '/' + collider, current + '/shape_0'],
-                               points=[{'impulse_Ns': [0., -.001, 0.]}]))
-        state.update(Frame(tick * state.dt, poses, []), dict(tick=tick, events=events), neighbors, True, True)
-    assert state.evidence[chain[-1]]['path'] == chain

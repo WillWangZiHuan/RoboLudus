@@ -26,6 +26,7 @@ def main():
     from agentbenchmark.api_clock import MODES
     parser.add_argument("--api-clock", choices=MODES)
     parser.add_argument("--deadline-steps", type=int)
+    parser.add_argument("--clock-divisor", type=int, default=1, help="Wall seconds per simulated decision second")
     parser.add_argument("--render-mode", choices=("continuous", "on_demand"), default="continuous")
     parser.add_argument("--frozen-scene", type=Path)
     parser.add_argument("--layout-sha256")
@@ -33,6 +34,8 @@ def main():
     if ((args.api_clock == "running" and args.deadline_steps is None) or
             (args.deadline_steps is not None and (args.api_clock is None or args.deadline_steps <= 0))):
         parser.error("A positive --deadline-steps is required for a running API clock")
+    if args.clock_divisor < 1 or (args.clock_divisor != 1 and args.api_clock != "running"):
+        parser.error("--clock-divisor must be positive and requires a running clock when scaled")
     if args.execute and args.output is None:
         parser.error("--output is required with --execute")
     if args.seed is not None and args.seed<0:
@@ -50,6 +53,8 @@ def main():
             "native_physics_started": False, "mode": "robot_stdio", "render_mode": args.render_mode}
     if args.api_clock:
         plan["api_clock"] = {"mode": args.api_clock, "deadline_steps": args.deadline_steps}
+    if args.clock_divisor != 1:
+        plan["api_clock"]["clock_divisor"] = args.clock_divisor
     if args.frozen_scene:
         plan["layout_sha256"] = args.layout_sha256
     if not args.execute:

@@ -3,14 +3,17 @@ from copy import deepcopy
 from robotower.policy_prompt import TOOL as ROBOTOWER_TOOL
 from .dynamic_registry import NAMES
 
-VERSION = 'tabletop-robot-dialogue-v3'
+VERSION = 'steadyplay-robot-dialogue-v3'
 START_TASKS = frozenset({'catch', 'goalkeeper'})
-SYSTEM = '''Operate the two-arm robot autonomously using the objective and rules in calibration.task.
-Use the three RGB views, robot feedback and public camera, robot and table calibration. Send one request per robot tool call and inspect the returned images and feedback. The executed field reports command execution. Verify grasps by checking whether the object moves with the gripper and placements by checking the intended support.
-Each turn supplies the latest three views and retains earlier actions and text feedback. Retrieve historical images by observation number and camera name. Each depicts the scene at acquisition time.
-The limit is 100 interactions including release, withdrawal and submission. At the end, verify the release or continued grasp required by the task. A completed motion alone does not establish task success.
-After a failed plan or grasp, inspect position, gripper orientation, opening and approach, then adjust within the remaining budget. Repeat a failed command only with new evidence. Submit when the task is complete, the budget is nearly spent, or concrete observations show that further attempts are infeasible. Give the basis for submission.'''
-INSTRUCTION = 'Begin with the objective and rules in the initial observation.'
+SYSTEM = '''你正在操作一台双臂机器人。任务目标与规则见观测中的 calibration.task，请自主完成本次任务。
+你可以使用三路 RGB 图像、机器人本体反馈，以及提供的相机、机器人和桌面标定资料进行判断。
+通过 robot 工具操作，每次调用一条请求，读取图像和反馈后继续。executed 表示命令执行情况；抓放结果结合图像与本体反馈判断。
+每轮提供最新三路 RGB，并保留历史动作和文字反馈。历史图片可按观测编号与相机名称回看，画面对应其采集时刻。
+每项任务最多 100 次环境交互，释放、撤手与提交也包含在预算内。
+按观察、动作、核验的循环推进：抓取后确认目标确实随夹爪移动，放置后确认目标落在预期支撑上。终局状态遵循公开任务规则：要求释放撤手时先完成释放撤手再核验，要求保持握持时保持握持并核验。不要把 executed 或末端到位当作抓取或任务成功。
+一次规划或抓取失败不代表任务不可行。在剩余预算内，根据当前图像和本体反馈检查定位、夹爪朝向、开合与接近路径，修正后继续；不要在没有新判断依据时重复同一失败命令。
+任务完成、预算将尽，或有具体观测依据表明继续尝试不可行时提交，并说明依据。'''
+INSTRUCTION = ''  # P1 starts directly with the initial observation.
 def native_tool(task):
     if task not in NAMES:
         raise ValueError('Unknown task')

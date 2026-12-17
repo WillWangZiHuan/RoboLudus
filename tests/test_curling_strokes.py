@@ -211,9 +211,9 @@ def test_push_can_finish_gliding_after_release_but_a_later_bump_is_independent()
 def test_new_observation_rules_and_explicit_frozen_prompt(mode):
     from agentbenchmark.curling_rules import COMMON_RULES, RULES, PER_PUCK_VERSION, PUSH_DISTANCE_VERSION
     from agentbenchmark.observation import calibration
-    new = calibration('curling',100,curling_mode=mode)['task']
-    assert new == public_task('curling',100,curling_mode=mode)
+    new = calibration('curling',100,curling_mode=mode,curling_score_version=PUSH_DISTANCE_VERSION)['task']
+    assert new == public_task('curling',100,curling_mode=mode,curling_score_version=PUSH_DISTANCE_VERSION)
     assert new['score_version'] == PUSH_DISTANCE_VERSION
-    assert all(part in new['rules'] for part in ('5 points','85/3','final frame','more than 2 mm','Repeated contact and simultaneous pushes are allowed'))
-    old = calibration('curling',100,curling_mode=mode,curling_score_version=PER_PUCK_VERSION)['task']
-    assert 'score_version' not in old and old['rules'] == RULES[mode]+COMMON_RULES
+    assert all(part in new['rules'] for part in ('5 分','85/3','最后一帧','超过 2 毫米','允许重复接触、同时推多枚盘'))
+    default = calibration('curling',100,curling_mode=mode)['task']
+    assert 'score_version' not in default and default['rules'] == RULES[mode]+COMMON_RULES

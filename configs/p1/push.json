@@ -1,0 +1,277 @@
+{
+  "schema": "steadyplay-scene-v1",
+  "status": "development_unvalidated",
+  "units": "metres_kg_seconds",
+  "frame": "tabletop_relative_z_up",
+  "world_tabletop_z_m": 0.765,
+  "task": "push",
+  "name": "推滑块持续留框",
+  "bodies": [
+    {
+      "name": "table",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            1.4,
+            1.1,
+            0.05
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        0.0,
+        -0.05,
+        -0.025
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": true,
+      "color": [
+        0.82,
+        0.83,
+        0.83
+      ],
+      "friction": 0.8,
+      "role": "fixture"
+    },
+    {
+      "name": "mat",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            0.72,
+            0.58,
+            0.006
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        0,
+        -0.08,
+        0.003
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": true,
+      "color": [
+        0.62,
+        0.68,
+        0.65
+      ],
+      "friction": 0.35,
+      "role": "surface"
+    },
+    {
+      "name": "slider",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            0.052,
+            0.042,
+            0.022
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        0.32,
+        -0.2,
+        0.018
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": false,
+      "color": [
+        0.94,
+        0.34,
+        0.08
+      ],
+      "friction": 0.35,
+      "role": "slider"
+    },
+    {
+      "name": "pusher",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            0.055,
+            0.016,
+            0.024
+          ],
+          "center": [
+            0,
+            0,
+            0.012
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "kind": "box",
+          "size": [
+            0.025,
+            0.095,
+            0.016
+          ],
+          "center": [
+            0,
+            -0.0475,
+            0.032
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        -0.14,
+        -0.37,
+        0.001
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 750,
+      "static": false,
+      "color": [
+        0.04,
+        0.4,
+        0.4
+      ],
+      "friction": 0.6,
+      "role": "tool"
+    },
+    {
+      "name": "pusher_rest",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            0.032,
+            0.018,
+            0.024
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        -0.14,
+        -0.454,
+        0.012
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": true,
+      "color": [
+        0.86,
+        0.84,
+        0.75
+      ],
+      "friction": 0.6,
+      "role": "fixture"
+    }
+  ],
+  "parameters": {
+    "version": "dynamic-dev-v2",
+    "seed": 1001,
+    "kinematic": [],
+    "target_center_xy_m": [
+      0.12,
+      -0.2
+    ],
+    "target_amplitude_m": 0.14,
+    "target_period_s": 16.0,
+    "target_size_xy_m": [
+      0.13,
+      0.105
+    ],
+    "scoring": "continuous_inside_seconds",
+    "target_phase_rad": 3.8490474544434434,
+    "target_collision": false,
+    "physics_materials": {
+      "mat": {
+        "friction": 0.35
+      },
+      "slider": {
+        "friction": 0.35
+      }
+    }
+  },
+  "joints": []
+}

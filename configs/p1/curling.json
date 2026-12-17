@@ -1,0 +1,367 @@
+{
+  "schema": "steadyplay-scene-v1",
+  "status": "development_unvalidated",
+  "units": "metres_kg_seconds",
+  "frame": "tabletop_relative_z_up",
+  "world_tabletop_z_m": 0.765,
+  "task": "curling",
+  "name": "桌面冰壶",
+  "bodies": [
+    {
+      "name": "table",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            1.4,
+            1.1,
+            0.05
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        0.0,
+        -0.05,
+        -0.025
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": true,
+      "color": [
+        0.82,
+        0.83,
+        0.83
+      ],
+      "friction": 0.8,
+      "role": "fixture"
+    },
+    {
+      "name": "rink",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            0.8,
+            0.68,
+            0.008
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        0,
+        -0.02,
+        0.004
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": true,
+      "color": [
+        0.82,
+        0.87,
+        0.86
+      ],
+      "friction": 0.004,
+      "role": "surface"
+    },
+    {
+      "name": "rail_0",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            0.014,
+            0.68,
+            0.03
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        -0.407,
+        -0.02,
+        0.023
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": true,
+      "color": [
+        0.04,
+        0.4,
+        0.4
+      ],
+      "friction": 0.6,
+      "role": "fixture"
+    },
+    {
+      "name": "rail_2",
+      "parts": [
+        {
+          "kind": "box",
+          "size": [
+            0.014,
+            0.68,
+            0.03
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        0.407,
+        -0.02,
+        0.023
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 600.0,
+      "static": true,
+      "color": [
+        0.04,
+        0.4,
+        0.4
+      ],
+      "friction": 0.6,
+      "role": "fixture"
+    },
+    {
+      "name": "puck_00",
+      "parts": [
+        {
+          "kind": "cylinder",
+          "size": [
+            0.027,
+            0.018
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        -0.1345699411945297,
+        -0.23554297829277254,
+        0.018
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 1200,
+      "static": false,
+      "color": [
+        0.04,
+        0.4,
+        0.4
+      ],
+      "friction": 0.004,
+      "role": "puck"
+    },
+    {
+      "name": "puck_01",
+      "parts": [
+        {
+          "kind": "cylinder",
+          "size": [
+            0.027,
+            0.018
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        -0.0035362585886428307,
+        -0.24293163863760833,
+        0.018
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 1200,
+      "static": false,
+      "color": [
+        0.94,
+        0.34,
+        0.08
+      ],
+      "friction": 0.004,
+      "role": "puck"
+    },
+    {
+      "name": "puck_02",
+      "parts": [
+        {
+          "kind": "cylinder",
+          "size": [
+            0.027,
+            0.018
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "q": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "position": [
+        0.13175662494494797,
+        -0.24563006877003754,
+        0.018
+      ],
+      "q": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "density": 1200,
+      "static": false,
+      "color": [
+        0.5,
+        0.23,
+        0.7
+      ],
+      "friction": 0.004,
+      "role": "puck"
+    }
+  ],
+  "parameters": {
+    "stroke_mode": "hand_only",
+    "version": "curling-hand-v4",
+    "seed": 1002,
+    "kinematic": [],
+    "target_center_xy_m": [
+      0.0,
+      0.21
+    ],
+    "target_radii_m": [
+      0.031,
+      0.068,
+      0.105
+    ],
+    "release_line_y_m": -0.13,
+    "pucks": [
+      "puck_00",
+      "puck_01",
+      "puck_02"
+    ],
+    "friction": 0.004,
+    "bounce_threshold_m_s": 0.05,
+    "trial_policy": "three physical pucks; released pucks remain; each puck is pushed once",
+    "physics_materials": {
+      "rink": {
+        "friction": 0.004,
+        "restitution": 0.0
+      },
+      "puck_00": {
+        "friction": 0.004,
+        "restitution": 0.0
+      },
+      "puck_01": {
+        "friction": 0.004,
+        "restitution": 0.0
+      },
+      "puck_02": {
+        "friction": 0.004,
+        "restitution": 0.0
+      },
+      "rail_0": {
+        "friction": 0.1,
+        "restitution": 0.8
+      },
+      "rail_2": {
+        "friction": 0.1,
+        "restitution": 0.8
+      }
+    }
+  },
+  "joints": []
+}

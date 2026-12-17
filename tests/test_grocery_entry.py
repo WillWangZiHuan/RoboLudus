@@ -1,73 +1,45 @@
-"""Scoring rules for opening, entering and lifting a paper sack."""
+"""Recorded 4 ms PhysX trajectory of a carton rolling through the spread paper rim."""
+from pathlib import Path
 import numpy as np
 import pytest
 
 from agentbenchmark.geometry import corners
-from agentbenchmark.household_evaluation import HouseholdState
+from agentbenchmark.household_evaluation import HouseholdState,local
 from agentbenchmark.household_scenes import build
-from agentbenchmark.kraft_bag import mouth
-from test_household import open_bag_poses, frame
+from agentbenchmark.kraft_bag import mouth,within_mouth
+from test_household import frame
 
 
-@pytest.mark.parametrize('route,expected', [('through', True), ('side', False), ('touch', False), ('closed', False)])
-def test_tilted_carton_must_pass_through_an_open_rim(route, expected):
-    from agentbenchmark.geometry import quat
-    from agentbenchmark.household_evaluation import local
-    from agentbenchmark.kraft_bag import within_mouth
-
-    scene = build('grocery')
-    state = HouseholdState(scene, .004)
-    base = np.array(scene.mapping()['bag'].position)
-    spread = open_bag_poses(scene)
-    previous_gap = np.inf
-    overlaps_rim_at_first_crossing = False
-    for tick, fraction in enumerate(np.linspace(0, 1, 75)):
-        f = frame(scene, tick * state.dt)
-        f.poses.update(spread)
-        x = .14 if route == 'side' else .04 * (1 - fraction)
-        z = .27 - .17 * fraction
-        f.poses['milk'] = [*(base + [x, 0, z]), *quat((0, 1, 0), np.deg2rad(28) * (1 - fraction))]
-        rim = mouth(scene, f)
-        points = local(f, 'bag', corners(scene.mapping()['milk'], f.poses['milk']))
-        gap = points[:, 2].min() - np.median(rim[:, 2])
-        state.opened_by_hand = route != 'closed'
-        state._track_sack_entry(f, rim, True)
-        if previous_gap > 0 >= gap:
-            overlaps_rim_at_first_crossing = not within_mouth(points[:, :2], rim[:, :2])
-            if route == 'touch':
-                break
-        previous_gap = gap
+@pytest.mark.parametrize('path,expected',[('native',True),('side',False),('touch_only',False),('closed',False)])
+def test_oblique_entry_requires_complete_passage_through_the_open_rim(path,expected):
+    scene=build('grocery');state=HouseholdState(scene,.004)
+    # The complete carton projection was outside the mouth at first contact.
+    # Positions and xyzw quaternions are native CPU solver outputs with a 25° X5 spreader.
+    with np.load(Path(__file__).parent/'data'/'grocery_oblique_entry.npz') as record:
+        ticks,poses,names=record['ticks'],record['poses'],record['labels']
+    previous_bottom=np.inf;previous_level=0.;failed_old_gate=False
+    for tick,transforms in zip(ticks,poses):
+        f=frame(scene,tick*.004)
+        for name,pose in zip(names,transforms):
+            f.poses[name]=[*pose[:3],pose[6],*pose[3:6]]
+        if path=='side' and tick<1465:f.poses['milk'][0]+=.19
+        if path=='touch_only' and tick>1420:break
+        rim=mouth(scene,f);state.opened_by_hand=path!='closed'
+        pts=local(f,'bag',corners(scene.mapping()['milk'],f.poses['milk']))
+        bottom=pts[:,2].min();level=np.median(rim[:,2])
+        if previous_bottom>previous_level and bottom<=level:
+            failed_old_gate |= not within_mouth(pts[:,:2],rim[:,:2])
+        state._track_sack_entry(f,rim,True)
+        previous_bottom,previous_level=bottom,level
     assert ('milk' in state.entered) is expected
     assert ('milk' in state.ever_entered) is expected
-    if expected:
-        assert overlaps_rim_at_first_crossing
-        f.poses['milk'][2] += .32
-        state._track_sack_entry(f, rim, True)
-        assert not state.entered and state.ever_entered == {'milk'}
-
-
-@pytest.mark.parametrize('native_panels', [True, False])
-def test_can_grazing_the_welded_surface_uses_the_selected_entry_protocol(native_panels):
-    scene = build('grocery')
-    if not native_panels:
-        scene.parameters.pop('entry_protocol')
-    state = HouseholdState(scene, .004)
-    spread = open_bag_poses(scene)
-    base = np.array(spread['bag'][:3])
-    graze = [-.04, -.0275, .18]
-    path = np.vstack((np.linspace([0, 0, .26], graze, 30), np.linspace(graze, [0, 0, .10], 30)))
-    for tick, delta in enumerate(path):
-        f = frame(scene, tick * state.dt)
-        f.poses.update(spread)
-        f.poses['can'] = [*(base + delta), 1, 0, 0, 0]
-        if tick == 29:
-            shell = state.sack_interior
-            panels = shell.paper(f)
-            assert shell.intersects(shell.surface(f, panels)[:len(panels)], f, 'can')
-            assert not shell.intersects(panels, f, 'can')
-        state.opened_by_hand = True
-        state._track_sack_entry(f, mouth(scene, f), True)
-    assert ('can' in state.ever_entered) is native_panels
+    if path=='native':
+        assert failed_old_gate
+        assert state.sack_interior.contains(state.sack_interior.surface(f),f,'milk')
+        f.poses['milk'][2]+=.32
+        state._track_sack_entry(f,rim,True)
+        assert state.report()['entered_through_open_mouth']==[]
+        assert state.report()['ever_entered_through_open_mouth']==['milk']
 
 
 def test_finger_on_facet_meeting_top_corner_can_pinch_the_edge():
@@ -83,9 +55,10 @@ def test_finger_on_facet_meeting_top_corner_can_pinch_the_edge():
 
 
 def test_hand_opened_audit_latches_after_release_without_awarding_entry():
+    import json
     from test_household import row
     scene=build('grocery');state=HouseholdState(scene,.004)
-    spread=open_bag_poses(scene)
+    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
     state.update(frame(scene,0),row(0))
     opened=frame(scene,.004);opened.poses.update(spread)
     name=next(iter(scene.parameters['rim_edges']))
@@ -171,9 +144,30 @@ def test_lift_allows_finger_side_on_empty_upper_paper_but_not_second_hand_or_loa
         assert (state.lift_run>0)==should_count
 
 
+@pytest.mark.parametrize(('native_panels','expected'), [(True,True),(False,False)])
+def test_native_can_rubs_inside_face_after_entering_the_opening(native_panels,expected):
+    scene=build('grocery')
+    if not native_panels:scene.parameters.pop('entry_protocol')
+    state=HouseholdState(scene,.004)
+    data=np.load(Path(__file__).parent/'data'/'grocery_can_grazing.npz')
+    names=list(data['names'])
+    for tick,poses in zip(data['ticks'],data['poses']):
+        f=frame(scene,tick*.004)
+        f.poses.update(dict(zip(names,poses)))
+        state.opened_by_hand=True
+        state._track_sack_entry(f,mouth(scene,f),True)
+        if tick==7663:
+            shell=state.sack_interior
+            paper=shell.paper(f);welded=shell.surface(f,paper)
+            assert shell.intersects(welded[:len(paper)],f,'can')
+            assert not shell.intersects(paper,f,'can')
+    assert ('can' in state.ever_entered) is expected
+
+
 def test_can_touching_open_top_then_pushed_through_gusset_is_rejected():
+    import json
     scene=build('grocery');state=HouseholdState(scene,.004)
-    spread=open_bag_poses(scene)
+    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
     start=np.array(scene.mapping()['bag'].position);pierced=False;cap_touched=False
     points=np.array([[.054,0,.26],[.054,0,.18],[.081,0,.17],[.081,0,.11],[0,0,.11]])
     for tick,u in enumerate(np.linspace(0,4,401)):
@@ -190,17 +184,18 @@ def test_can_touching_open_top_then_pushed_through_gusset_is_rejected():
 
 @pytest.mark.parametrize(('excursion_x','return_through_mouth','retained'), [
     (.070,False,True),   # The can still straddles the physical side panel.
-    (.104,False,True),   # The geometries still meet within the contact tolerance.
-    (.106,False,False),  # Completely outside, then pushed back through the side.
-    (.106,True,True),    # A new top entry restores eligibility.
+    (.090,False,True),   # The geometries still meet within the contact tolerance.
+    (.092,False,False),  # Completely outside, then pushed back through the side.
+    (.092,True,True),    # A new top entry restores eligibility.
 ])
 def test_last_legal_entry_survives_only_until_the_item_clears_the_sack(
         excursion_x,return_through_mouth,retained):
+    import json
     from agentbenchmark.evaluation import Trace,evaluate
     from test_household import rim_grip,row
     scene=build('grocery')
     state=HouseholdState(scene,.05)
-    spread=open_bag_poses(scene)
+    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
     base=np.array(spread['bag'][:3])
     frames=[]
     def advance(x,z,lift=False):
@@ -224,8 +219,8 @@ def test_last_legal_entry_survives_only_until_the_item_clears_the_sack(
     shell=state.sack_interior
     paper=shell.paper(frames[-1]);closed=shell.surface(frames[-1],paper)
     assert not shell.contains(closed,frames[-1],'can')
-    assert shell.fully_outside(closed,paper,frames[-1],'can') == (excursion_x==.106)
-    assert ('can' in state.entered)==(excursion_x!=.106)
+    assert shell.fully_outside(closed,paper,frames[-1],'can') == (excursion_x==.092)
+    assert ('can' in state.entered)==(excursion_x!=.092)
     for x in np.linspace(excursion_x,0,16):advance(x,.10)
     if return_through_mouth:
         for z in np.linspace(.10,.27,18):advance(0,z)

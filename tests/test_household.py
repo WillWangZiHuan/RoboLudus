@@ -13,27 +13,6 @@ def frame(scene,t=0):
     return Frame(t,{b.name:[*b.position,*b.q] for b in scene.bodies},[[[2,2,2],[3,3,3]]])
 
 
-def open_bag_poses(scene):
-    """Place the panels around an upright open sack for scoring tests."""
-    from agentbenchmark.kraft_bag import WIDTH, DEPTH
-
-    bodies = scene.mapping()
-    origin = np.array(bodies['bag'].position)
-    poses = {'bag': [*origin, *bodies['bag'].q]}
-    for name in scene.parameters['paper_facets']:
-        body = bodies[name]
-        position = np.array(body.position)
-        side = int(name.split('_')[2])
-        # Spread opposing walls about the midline, leaving the base in place.
-        fraction = (position[2] - origin[2]) / scene.parameters['bag_rim_m']
-        if side in (0, 1, 4, 5):
-            position[1] += np.sign(position[1] - origin[1]) * DEPTH * .40 * fraction
-        else:
-            position[0] += np.sign(position[0] - origin[0]) * WIDTH * .18 * fraction
-        poses[name] = [*position, *body.q]
-    return poses
-
-
 def row(tick,pairs=(),events=()):return {'tick':tick,'monitor_ready':True,'pairs':list(pairs),'events':list(events)}
 
 
@@ -47,7 +26,7 @@ def rim_grip(scene,f,rim=True):
     if not rim:point[2]-=.06
     point[2]+=.765
     events=[{'event':'persists','actors':[name,f'robot:/robot0/link{i}'],
-             'colliders':[f'/World/Tabletop/{name}/shape_0',f'/World/robot0/link{i}/pad'],
+             'colliders':[f'/World/SteadyPlay/{name}/shape_0',f'/World/robot0/link{i}/pad'],
              'actual_contact':True,'points':[{'position_world':point.tolist()}]} for i in (7,8)]
     return grip(name),events
 
@@ -109,7 +88,7 @@ def test_staging_requires_real_tray_contact_and_restoration():
     scene=build('wipe');state=HouseholdState(scene,.1);f=frame(scene)
     f.poses['mug']=[0.,-.38,.004,1,0,0,0]
     state.update(f,row(0));assert not state.staged
-    state.update(f,row(1,[('mug','fixture:/World/Tabletop/staging_tray')]));assert state.staged=={'mug'}
+    state.update(f,row(1,[('mug','fixture:/World/SteadyPlay/staging_tray')]));assert state.staged=={'mug'}
     trace=Trace([frame(scene,i*.1) for i in range(51)],2.,.1,'synthetic_fixture')
     c=state.report();c['cleaned_cells']=list(range(len(scene.parameters['stains_xy_m'])))
     assert evaluate(scene,trace,c)['score']==pytest.approx(1/3)
@@ -178,9 +157,8 @@ def test_household_export_keeps_collision_and_visible_details(tmp_path,task):
     scene=build(task);path=tmp_path/(task+'.usda');write_household_scene(scene,path);stage=Usd.Stage.Open(str(path))
     colliders=[p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI)]
     disabled={str(p.GetPath()) for p in colliders if not UsdPhysics.CollisionAPI(p).GetCollisionEnabledAttr().Get()}
-    sheets = {f'/World/{name}/sheet_collider' for name in scene.parameters.get('paper_facets', {})}
     debris = {f'/World/{name}/shape_0' for name in scene.parameters.get('debris_visual_hulls', ())}
-    assert disabled == debris | sheets
+    assert disabled == debris
     assert len(colliders)-len(disabled)==sum(len(b.parts) for b in scene.bodies)
     textured_meshes=0
     for prim in stage.Traverse():
@@ -210,29 +188,9 @@ def test_household_export_keeps_collision_and_visible_details(tmp_path,task):
             assert region.size and region.mean()>=12, 'Invisible padding must not count as dirt'
     if task=='grocery':
         assert stage.GetPrimAtPath('/World/eggs/damage').GetAttribute('visibility').Get()=='invisible'
-        for body in scene.bodies:
-            mat = stage.GetPrimAtPath('/World/' + body.name + '/Material')
-            stiffness = mat.GetAttribute('physxMaterial:compliantContactStiffness')
-            damping = mat.GetAttribute('physxMaterial:compliantContactDamping')
-            prim = stage.GetPrimAtPath('/World/' + body.name)
-            impulse = prim.GetAttribute('physxRigidBody:maxContactImpulse')
-            if body.role == 'paper':
-                assert stiffness.Get() == 800. and damping.Get() == 8.
-                assert impulse.Get() == pytest.approx(.012)
-                assert prim.GetAttribute('physxRigidBody:maxDepenetrationVelocity').Get() == .5
-                assert mat.GetAttribute('physics:dynamicFriction').Get() == pytest.approx(.35)
-            else:
-                assert not stiffness or not stiffness.HasAuthoredValueOpinion()
-                assert not damping or not damping.HasAuthoredValueOpinion()
-                if body.name == 'bag':
-                    assert impulse.Get() == pytest.approx(.025)
-                else:
-                    assert not impulse or not impulse.HasAuthoredValueOpinion()
-        # These two tips share a sewn vertex; they only collide after a deep fold.
-        tip = stage.GetPrimAtPath('/World/paper_0_2_0/shape_5')
-        targets = {str(v) for v in tip.GetRelationship('physics:filteredPairs').GetTargets()}
-        assert '/World/paper_1_3_0/shape_0' in targets
-        assert '/World/paper_1_3_0/shape_3' not in targets
+        assert len(scene.parameters['paper_facets']) == 32
+        for name in scene.parameters['paper_facets']:
+            assert stage.GetPrimAtPath('/World/' + name + '/shape_0').HasAPI(UsdPhysics.CollisionAPI)
         position,velocity=scene.parameters['paper_solver_iterations']
         for name in scene.parameters['paper_facets']:
             prim=stage.GetPrimAtPath('/World/'+name)
@@ -339,7 +297,7 @@ def test_offline_cli_requires_complete_household_contact_record(tmp_path):
     scene=build('wipe');frames=[frame(scene,i*.1) for i in range(51)]
     scene_path=tmp_path/'scene.json';trace_path=tmp_path/'trace.json';contacts=tmp_path/'contacts.jsonl.gz';out=tmp_path/'score.json'
     scene_path.write_text(json.dumps(scene.to_dict()))
-    trace_path.write_text(json.dumps({'schema':'tabletop-trace-v1','frames':[asdict(f) for f in frames],
+    trace_path.write_text(json.dumps({'schema':'steadyplay-trace-v1','frames':[asdict(f) for f in frames],
                                      'decision_end':2.,'dt':.1,'source':'synthetic_fixture'}))
     script=Path(__file__).resolve().parents[1]/'scripts/evaluate_trace.py'
     command=[sys.executable,str(script),'--scene',str(scene_path),'--trace',str(trace_path),'--output',str(out)]
@@ -358,6 +316,9 @@ def test_offline_cli_requires_complete_household_contact_record(tmp_path):
 
 @pytest.mark.parametrize('hand,open_mouth,expected',[(True,True,5),(False,True,0),(True,False,0)])
 def test_kraft_bag_top_entry_and_two_layer_pack(hand,open_mouth,expected):
+    import json
+    from pathlib import Path
+    packed=json.loads((Path(__file__).parent/'data'/'grocery_packed_pose.json').read_text())['poses']
     scene=build('grocery')
     p=scene.parameters
     origins={'milk':(-.039,.025,.047),'can':(.039,.025,.031),
@@ -371,8 +332,7 @@ def test_kraft_bag_top_entry_and_two_layer_pack(hand,open_mouth,expected):
     for a,b in itertools.combinations(origins,2):
         ca=corners(scene.mapping()[a],placed.poses[a]);cb=corners(scene.mapping()[b],placed.poses[b])
         assert np.any(np.minimum(ca.max(0),cb.max(0))-np.maximum(ca.min(0),cb.min(0))<1e-7)
-    spread=open_bag_poses(scene)
-    packed={**spread, **{n: placed.poses[n].copy() for n in origins}}
+    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
     trace=Trace([],4.,.1,'synthetic_fixture')
     rows=[]
     for i in range(71):

@@ -4,7 +4,7 @@ import json
 import pytest
 from test_session import PhysicsFixture
 from agentbenchmark.observation import model_text
-from agentbenchmark.native_policy import check_state,audit_surface,model_tool_surface
+from agentbenchmark.native_policy import check_state,audit_surface,model_tool_surface,initial_inputs,public_history_request
 from agentbenchmark.policy_visual import validate_content,VisualSession
 from agentbenchmark.dynamic_registry import NAMES
 from agentbenchmark.observation import calibration
@@ -15,6 +15,34 @@ def public_packet(task,event):
     packet=PhysicsFixture('tower',100).observe(event)
     packet['calibration']=calibration(task,100)
     return packet
+
+
+@pytest.mark.parametrize('turns', [0, 1, 100])
+def test_explicit_history_keeps_public_actions_and_feedback(turns):
+    body = {'reasoning': {'effort': 'high', 'context': 'all_turns'},
+            'include': ['reasoning.encrypted_content'], 'input': []}
+    public = [{'role': 'user', 'content': 'initial observation'}]
+    body['input'].extend(public)
+    for i in range(turns):
+        pair = [{'role': 'assistant', 'content': f'action {i}'},
+                {'role': 'user', 'content': f'feedback {i}'}]
+        public.extend(pair)
+        body['input'].extend([{'type': 'reasoning', 'encrypted_content': 'fixture'}, *pair])
+    before = deepcopy(body)
+    sent = public_history_request(body)
+    assert sent == {'reasoning': before['reasoning'], 'input': public}
+    assert body == before
+    assert public_history_request(sent) == sent
+
+
+@pytest.mark.parametrize('payload', [
+    {'previous_response_id': 'prior'}, {'conversation': 'prior'},
+    {'input': [{'type': 'item_reference', 'id': 'prior'}]},
+    {'input': [{'role': 'assistant', 'content': [{'encrypted_content': 'fixture'}]}]},
+])
+def test_implicit_or_encrypted_history_is_rejected(payload):
+    with pytest.raises(ValueError):
+        public_history_request(payload)
 
 
 def test_model_receives_only_three_channel_rgb(tmp_path):
@@ -33,8 +61,14 @@ def test_model_receives_only_three_channel_rgb(tmp_path):
         visual.observation(packet)
     assert visual.history.latest == -1
     Image.new('RGB', (640, 480)).save(first_camera)
-    visual.observation(packet)
+    initial = visual.observation(packet)
     assert visual.history.latest == 0
+    opening = initial_inputs(initial)
+    assert opening[0] == initial['content'][0]
+    assert len(opening) == 7
+    assert [x['text'] for x in opening[1::2]] == list(CAMERAS)
+    assert all(x['type'] == 'image' for x in opening[2::2])
+    assert initial_inputs(initial, 'practice') == [{'type': 'text', 'text': 'practice'}, *opening]
 
 @pytest.mark.parametrize('task',NAMES)
 @pytest.mark.parametrize('path,key,value',[

@@ -119,9 +119,10 @@ def write_scene(scene: Scene, target):
             frame=Gf.Quatf(orientation[0],Gf.Vec3f(*orientation[1:]))
             j.CreateLocalRot0Attr(frame)
             j.CreateLocalRot1Attr(frame)
+        else:j.CreateLocalPos0Attr(Gf.Vec3f(*entry['world_anchor']))
+        if 'limits_deg' in entry:
             j.CreateLowerLimitAttr(entry['limits_deg'][0])
             j.CreateUpperLimitAttr(entry['limits_deg'][1])
-        else:j.CreateLocalPos0Attr(Gf.Vec3f(*entry['world_anchor']))
         j.CreateLocalPos1Attr(Gf.Vec3f(*entry['local_anchor']))
         # The crease has an elastic rest angle; free pivots use only passive damping.
         drive = UsdPhysics.DriveAPI.Apply(j.GetPrim(), 'angular')

@@ -1,4 +1,6 @@
 """A scored lift must retain the entire item inside the live gussets."""
+import json
+from pathlib import Path
 import numpy as np
 import pytest
 
@@ -6,7 +8,7 @@ from agentbenchmark.evaluation import Trace, evaluate
 from agentbenchmark.geometry import quat
 from agentbenchmark.household_evaluation import audit, contained
 from agentbenchmark.household_scenes import build
-from test_household import open_bag_poses, frame, rim_grip, row
+from test_household import frame, rim_grip, row
 
 
 @pytest.mark.parametrize(('side_x','expected'), [(None,1), (.036,0), (.059,0)])
@@ -15,7 +17,7 @@ def test_item_leaves_gusset_during_lift(side_x,expected):
     p=scene.parameters
     base=np.array(scene.mapping()['bag'].position)
     trace=Trace([],2.,.1,'synthetic_fixture')
-    spread=open_bag_poses(scene)
+    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
     rows=[]
     for tick in range(51):
         f=frame(scene,tick*.1)
@@ -26,6 +28,9 @@ def test_item_leaves_gusset_during_lift(side_x,expected):
         if tick>=2:
             xyz=[0.,.001,{2:.25,3:.20,4:.17,5:.13}.get(tick,.05)]
             if tick==20 and side_x is not None:
+                # At (y,z)=(1,138) mm the actual right wall lies at x=43.68 mm.
+                # With 13 mm half-thickness, the 36 mm case straddles the panel;
+                # in the 59 mm case even the centre lies outside it.
                 xyz=[side_x,.001,.138]
             f.poses['pasta']=[*(base+xyz),*quat((0,0,1),np.pi/2)]
         events=[]

@@ -192,27 +192,6 @@ def bollard(b):
     for x in (-.017,.017):screw((x,0,-.025),.002)
 
 
-def mirror(b):
-    cub('die cast hand mirror frame',(0,0,-.00055),(.103,.081,.0069),dark,.003)
-    cub('front surface silver',(0,0,.00365),(.0995,.0775,.0007),silver,.0003)
-    for x in (-.0498,.0498):
-        for y in (-.038,.038):
-            screw((x,y,.0039),.0009)
-    cub('handle tang',(0,-.053,-.0004),(.016,.036,.007),steel,.0015)
-    cub('moulded grip',(0,-.081,0),(.022,.058,.014),rubber,.003)
-    for y in np.linspace(-.105,-.063,10):
-        cub('grip flute',(0,y,.00695),(.017,.001,.0006),teal,.00025)
-
-
-def optical_rest(b):
-    for i,part in enumerate(b.parts):
-        mat=(dark,teal,rubber,teal,rubber)[i]
-        cub('optical rest',part.center,part.size,mat,.0015)
-    for x in (-.035,.035):
-        for y in (-.037,.037):
-            screw((x,y,.0061),.002)
-
-
 def lamp(b):
     axis=np.array([0,.8,-.6])
     cub('weighted base',(0,-.013,-.272),(.085,.074,.009),dark,.003)
@@ -374,7 +353,7 @@ def factory(b):
             ('mouth_',mouth),('roller_',roller),('frame_',upright),('axle_',axle),('dial_',dial),('pendulum_',pendulum)]:
         if name.startswith(prefix) and name!='roller_dock':return builder
     if name.endswith('_stand'):return stand
-    return {'platform':wood_deck,'crate':crate,'bollard':bollard,'mirror':mirror,'mirror_rest':optical_rest,'lamp':lamp,
+    return {'platform':wood_deck,'crate':crate,'bollard':bollard,'lamp':lamp,
         'screen':screen,'hopper':hopper,'magazine':wheel,'feed_shuttle':wheel,'splitter':lever,'inlet':lever}.get(name,generic)
 
 
@@ -382,7 +361,10 @@ def main():
     for task in NAMES:
         catalog[task]={}
         for b in build(task).bodies:
-            if b.name=='roller_dock':continue  # seed-dependent passive indexing ribs
+            if b.name=='roller_dock':continue
+            if task=='mirror' and b.name in ('mirror','mirror_yoke','mirror_rest'):continue
+            if task=='pedestal' and b.name not in ('table','platform','cargo_0'):continue
+            if task=='bins' and b.name not in ('table','splitter'):continue
             builder=factory(b)
             # Variants share a mesh whenever their local geometry and finish match.
             family=b.name.rstrip('0123456789_')
