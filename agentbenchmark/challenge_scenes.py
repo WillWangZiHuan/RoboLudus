@@ -1,12 +1,12 @@
 """Table-relative geometry for the five open-ended manipulation tasks."""
+from .stimuli import TEXT
 import math
 import random
 
 from .geometry import Body, Part, Scene, quat
 from .scenes import box, table
 
-NAMES = {'pedestal': '四脚平台换一脚', 'rollers': '滚杠接力搬运',
-         'mirror': '反光追靶', 'bins': '双槽稳水位', 'pendulums': '双摆合拍'}
+NAMES = {task: TEXT["names"][task] for task in ('pedestal', 'rollers', 'mirror', 'bins', 'pendulums')}
 REGULATION = {'mirror', 'bins', 'pendulums'}
 BLUE = (.12, .46, .76)
 GOLD = (.92, .55, .10)
@@ -173,10 +173,4 @@ def build(task, seed=0):
     return Scene(task,NAMES[task],bodies,parameters,joints)
 
 
-RULES = {
-    'pedestal':'四个角的支座相同，重物位于台板中央。用桌上的同款备件，更换离它最近的前角支座，装回原位置。其余三只支座留在原处，保持台板和重物稳定，最后移开旧件并撤手。新脚须在终局一秒内持续承重，仅擦边或碰撞一下无法完成。',
-    'rollers':'用三个可回收的自由滚杠，把绑带木箱运进标记区。箱子全程由接触桌面的滚杠承托，不能抬走或拖地。至少一根后方滚杠要移到前方重新承重。实验进度按释放后推进距离、全箱入区、滚杠重复承重三项等权计算。',
-    'mirror':'从侧面握住长柄末端的加粗握区，绕固定镜心调节镜面角度，把灯光反射到屏上移动的绿色圆靶。只有握持时经有限镜面反射的光斑中心落入靶内才计时。',
-    'bins':'只操作前方一个分水拨杆，向左或向右增加对应水槽的进水比例。总进水流量固定，两槽底部自行排水。两边水面同时在上下水位线之间的时间越长，得分越高。',
-    'pendulums':'左摆由装置按固定节奏驱动，禁止触碰。只推拨右摆，松手后让它跟随左摆的节奏、方向和摆幅。相位差不超过 22 度、摆幅差不超过 5 度且两摆同向运动才累计时间。'
-}
+RULES = {task: TEXT["rules"][task] for task in NAMES}

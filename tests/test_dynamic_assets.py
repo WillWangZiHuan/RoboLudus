@@ -203,7 +203,8 @@ def test_dynamic_public_rules_do_not_expose_seeded_private_parameters():
         text=json.dumps(public_task(task,100))
         for private in ['release_interval_s','launch_direction_xy','target_phase_rad','motor_offsets_m','physics_materials']:
             assert private not in text
-        assert '请求间暂停' in public_task(task,100)['physics']
+        from agentbenchmark.stimuli import TEXT
+        assert public_task(task,100)['physics'] == TEXT['dynamic_physics']
 
 
 def test_start_budget_and_errors_do_not_reveal_grasp_truth():

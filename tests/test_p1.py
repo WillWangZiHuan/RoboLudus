@@ -151,3 +151,29 @@ def test_tampered_file_is_rejected(tmp_path):
     sample.write_bytes(b'other')
     with pytest.raises(ValueError, match='manifest'):
         score_captures([tmp_path], {})
+
+
+def test_english_task_table_and_workbook():
+    from openpyxl import load_workbook
+    import score_revised as rubric
+
+    plan = p1.verified_plan()
+    doc = (p1.ROOT / 'PROTOCOL.md').read_text(encoding='utf-8')
+    workbook = p1.ROOT / 'examples/scoring.xlsx'
+    assert rubric.score_workbook(workbook)['coverage'] == 0
+    book = load_workbook(workbook, read_only=True)
+    try:
+        assert book.sheetnames == ['Scores', 'Inputs']
+        for task, row in plan.items():
+            i = row['index']
+            name = p1.TITLES[task]
+            deadline = row['deadline_steps'] or '—'
+            render = row['render_mode'].replace('_', ' ')
+            assert (f"| {i:02} | [{name}](media/{task}/demo.mp4) | `{task}` | "
+                    f"{row['seed']} | {deadline} | {render} |") in doc
+            first, limits = rubric.MEASUREMENTS[i]
+            assert book['Scores'][f'B{i+8}'].value == name
+            assert book['Inputs'][f'A{first-1}'].value.split(maxsplit=1) == [f'{i:02}', name]
+            assert book['Inputs'][f'B{first+len(limits)}'].data_type == 'f'
+    finally:
+        book.close()

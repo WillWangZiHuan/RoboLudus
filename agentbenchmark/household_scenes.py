@@ -1,10 +1,11 @@
 """Everyday tabletop tasks. SI geometry; all mechanisms are declared in parameters."""
+from .stimuli import TEXT
 import math
 import numpy as np
 from .geometry import Body, Part, Scene, quat
 from .scenes import table, box
 
-NAMES = {'wipe': '收拾饭桌', 'grocery': '购物袋装载', 'sweep': '刷子簸箕清理'}
+NAMES = {task: TEXT["names"][task] for task in ('wipe', 'grocery', 'sweep')}
 
 
 def container(name, size, position, *, height, thickness=.003, static=False,

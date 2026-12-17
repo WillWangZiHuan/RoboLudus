@@ -1,4 +1,5 @@
 {
+  "agentbenchmark/p1_inputs.json": "cf8f060632d3118175a498416fb1ac6c14bedaaba615a0e017fb26613462fc72",
   "agentbenchmark/visual_assets/THIRD_PARTY_NOTICES.txt": "6e3689bdf5ea49eb634b4913532d8c52ff2dc17a18dc880b93eb3ec07716ab23",
   "agentbenchmark/visual_assets/fineline_diff.jpg": "36f485d03362d1f853e73c617005e44e800608cb3616a71c8c7fd92e565ba605",
   "agentbenchmark/visual_assets/fineline_norm.jpg": "991f65d02adcb3c0b1fa285531dd478bfda2480bbc07009e7f1f44fb06c49bdb",
@@ -196,7 +197,7 @@
   "examples/demos/goalkeeper.json": "93c4029fafb8f5ba79e9683b99fa359e146b9d9bc79b939bc51f6630503448e4",
   "examples/demos/grocery.json": "1ad4630f72d1271e5c9ebc4bef261f9113520ddd66a04d6d18c40eda54a31a21",
   "examples/demos/jenga.json": "bfadc2be9a295f4c8009ee703094c0c60b15e596232876d57b5f01a727227878",
-  "examples/demos/mirror.json": "005c0d43244bfa2837a1901e185fd26157176e4e1d969a6dcbd45e6768bab32e",
+  "examples/demos/mirror.json": "22bd7524ce81c2275f9a5a733bc00f6dfa5ab7287fef158a94d42014600b69dc",
   "examples/demos/pedestal.json": "5179d7094aa86e1297988ca09ecb34f5b61a99c1f23c86490f7e2f89daa1a7b1",
   "examples/demos/pendulums.json": "e1e0c764a9db4715ed1182d9fb206631a73ae22932e1679adb42d59288702c61",
   "examples/demos/push.json": "ddc854a51ece4b6a817a9e1dc0ea9c6f7cde7143fa045bf9eda8f605a6490512",
@@ -210,7 +211,7 @@
   "examples/p1_astra63.json": "8b190f03727af843c9023f9b1086ff101aec81282c15f32979d42adfa7177720",
   "examples/p1_retest.json": "95c7881d657f400e21659c6b73b558f1d80987cfe2a1509714842b83f321f292",
   "examples/p1_scores.json": "026194622144109fb094d73fbbe70c0995cd1bf664e0c8ac30cba48dfb265b91",
-  "examples/scoring.xlsx": "f07adee4c89980b766a09b0d22a4ed57a1f2af42f4b65575193f00871c2bf722",
+  "examples/scoring.xlsx": "c1153b5fdb182bf6c7577379a962d02c1d729bbfb189251476ca7272e7b2f0a6",
   "foundation/RoboDojo/LICENSE": "4f2b6958d25115c1bc461044e022889852d9e3a9bb854ab581c416514b9984a0",
   "foundation/RoboDojo/env/camera_manager/camera_manager.py": "1a4250cb3bdc7305fe362a7c6b113f57e6f3e9e4983b69bd61e2c84e8e995471",
   "foundation/RoboDojo/env/camera_manager/capture/camera_view.py": "364cd10dfd2be164efb4adf7a52adf2e7b38e49f4da90e70575d2ceaa7a6cada",

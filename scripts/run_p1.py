@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "foundation/RoboTower/src")]
 from scripts import p1
 from agentbenchmark import p1_dialogue as policy
+from agentbenchmark.stimuli import TEXT
 from agentbenchmark.api_policy import image_block
 from agentbenchmark.observation import model_text
 from robotower.policy_io import RobotProcess
@@ -52,7 +53,7 @@ def play(robot, row, dialogue, root, exchange, log):
         paths = [(cam, frames[step][cam]) for cam in policy.CAMERAS]
         if lookup:
             i, cam = lookup
-            paths.append((f'历史观测 {i}，相机 {cam}', frames[i][cam]))
+            paths.append((TEXT["history_label"].format(i=i, cam=cam), frames[i][cam]))
         images = [(label, image_block(path, root)['image_url']['url']) for label, path in paths]
         body = dialogue.request(public, images)
         before = policy.balances(step, recalls)

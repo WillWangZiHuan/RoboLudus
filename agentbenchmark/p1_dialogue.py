@@ -1,4 +1,5 @@
 """P1 public observations, one-action parsing and model history."""
+from .stimuli import TEXT
 import json
 import time
 
@@ -18,11 +19,11 @@ def annotate(public, recalls, error, deadline):
     public.update(funds, observation_id=step)
     task = public['calibration']['task']
     if deadline is None:
-        task['physics'] = '步长 0.004 秒。本局决策期间物理暂停，按交互上限或主动提交结束，无额外局内截止步。'
+        task['physics'] = TEXT["open_clock"]
     else:
         assert type(deadline) is int and deadline>0
-        task['physics'] = f'步长 0.004 秒。本局决策期间物理暂停，局内截止为第 {deadline} 步。'
-    task['history_recall'] = '普通 observe 消耗一次交互。按 history_step 和 camera 回看本局已有观测的一张图片，最多成功 6 次。成功回看不消耗环境交互。无效或超额回看消耗一次环境交互。'
+        task['physics'] = TEXT["deadline"].format(deadline=deadline)
+    task['history_recall'] = TEXT["recall"]
     if error:
         assert public['feedback'].get('error')=='invalid_request'
         public['feedback'] = dict(executed=False, error=error, **funds)

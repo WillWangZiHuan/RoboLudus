@@ -2840,7 +2840,7 @@
     },
     {
       "op": "submit",
-      "reason": "完成固定时间窗"
+      "reason": "Fixed time window complete"
     }
   ]
 }

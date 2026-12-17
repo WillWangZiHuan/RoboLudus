@@ -20,7 +20,7 @@ include = ["agentbenchmark*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-agentbenchmark = ["visual_assets/*", "visual_assets/models/*", "visual_assets/pbr/*"]
+agentbenchmark = ["p1_inputs.json", "visual_assets/*", "visual_assets/models/*", "visual_assets/pbr/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,12 +1,12 @@
 """Six explicit development scenes. Source snapshots are read, never modified."""
+from .stimuli import TEXT
 from pathlib import Path
 import math
 import random
 from .geometry import Body, Part, Scene, quat
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = {'tower': '搭高塔', 'jenga': '抽积木', 'cantilever': '悬空叠木',
-         'rods': '抽杆保球', 'rocker': '摇摆装货', 'domino': '扶正骨牌'}
+NAMES = {task: TEXT["names"][task] for task in ('tower', 'jenga', 'cantilever', 'rods', 'rocker', 'domino')}
 
 
 def box(name, size, pos, **kwargs): return Body(name, [Part('box', size)], pos, **kwargs)
@@ -44,7 +44,7 @@ def tower():
         bodies.append(Body(name, parts, (*xy, .002), density=materials.DENSITY,
                            color=WOOD_STAINS[len(bodies)-1]))
     return Scene('tower', NAMES['tower'], bodies, {'source_material_version': materials.MATERIAL_VERSION,
-                  'source': '底层/RoboTower/src/robotower/materials.py',
+                  'source': TEXT["material_source"],
                   'layout_id': 'front-central-surround-v2', 'build_zone': deepcopy(BUILD_ZONE)})
 
 

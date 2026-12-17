@@ -3,13 +3,13 @@
 Parameters are development defaults until native acceptance. Motors describe
 external machinery, never a robot manipulation policy.
 """
+from .stimuli import TEXT
 import math
 import numpy as np
 from .geometry import Body, Part, Scene, quat
 from .scenes import box, table
 
-NAMES = {'catch': '选择性接球', 'train': '移动火车装卸', 'goalkeeper': '桌面守门员',
-         'curling': '桌面冰壶', 'carry': '托球过障碍', 'push': '推滑块持续留框'}
+NAMES = {task: TEXT["names"][task] for task in ('catch', 'train', 'goalkeeper', 'curling', 'carry', 'push')}
 TEAL = (.04, .40, .40)
 ORANGE = (.94, .34, .08)
 IVORY = (.86, .84, .75)

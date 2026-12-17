@@ -200,10 +200,10 @@ def play(client, robot, task, model, options, root, deadline, calls_log, streami
                             response_models=sorted(response_models))
             step = packet['state']['interactions']
             frames[step] = packet['images']
-            cutoff = '本局以交互上限或主动提交结束。' if deadline is None else f'局内截止为第 {deadline} 步。'
+            cutoff = 'The episode ends on submission or when the interaction budget runs out. ' if deadline is None else f'The deadline is physics step {deadline}. '
             public['calibration']['task']['physics'] = (
-                '步长 0.004 秒。' + cutoff +
-                '暂停组决策期间推进零步，开钟组在新指令生效前按客户端 API 往返时间推进。')
+                'Each physics step lasts 0.004 s. ' + cutoff +
+                'In paused mode, decisions advance zero steps. In running mode, physics advances by the client API round-trip time before the next command takes effect.')
             messages.append({'role': 'user', 'content': json.dumps(public, ensure_ascii=False)})
             current_images = []
             current_head = frames[step]['cam_head']
@@ -294,11 +294,11 @@ def play(client, robot, task, model, options, root, deadline, calls_log, streami
         packet = robot.send({'receipt': receipt, 'command': command})
         for call in calls:
             messages.append({'role': 'tool', 'tool_call_id': call['id'],
-                             'content': '环境反馈与图像见下一条消息。'})
+                             'content': 'The next message contains the images and environment feedback.'})
         if invalid_recall:
-            messages.append({'role': 'user', 'content': '无效历史观测编号、相机名称或已用完六次单图回看。'})
+            messages.append({'role': 'user', 'content': 'The observation or camera is invalid, or all six single-image lookups have been used.'})
         recall_images = []
         if packet['event'] == 'history_lookup':
-            label = f'历史观测 {step}，相机 {camera}'
+            label = f'Observation {step}, camera {camera}'
             recall_images = [{'type': 'text', 'text': label}, image_block(frames[step][camera], root)]
             messages.append({'role': 'user', 'content': label})
