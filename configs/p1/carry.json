@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "carry",
-  "name": "托球过障碍",
+  "name": "Spoon carry",
   "bodies": [
     {
       "name": "table",

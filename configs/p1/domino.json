@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "domino",
-  "name": "扶正骨牌",
+  "name": "Domino repair",
   "bodies": [
     {
       "name": "table",

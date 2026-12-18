@@ -1,12 +1,7 @@
-"""机器人幼儿园基准的五项修订评分。
+"""RoboLudus P1 measurement and scoring functions.
 
-直接读取原生记录（搭高塔、摇摆装货、收拾饭桌、四脚平台换一脚、托球过障碍）：
-    python score_revised.py trace /path/to/episode
-该模式需要 NumPy 和该局归档的 native/source，或通过 --source-root 提供项目源码。
-
-读取已填实测数据的修订版 Excel（全部 20 项）：
-    python score_revised.py workbook /path/to/filled.xlsx
-该模式需要 openpyxl。输出为 JSON，trace 的 sheet_inputs 对应逐项打分的蓝格。
+Run python scripts/score_p1.py for audited episodes.
+Run python score_revised.py workbook filled.xlsx for the scoring workbook.
 """
 from __future__ import annotations
 
@@ -20,15 +15,15 @@ from pathlib import Path
 import sys
 
 
-VERSION = "v2 五项修订"
+VERSION = "RoboLudus P1"
 TASK_NAMES = (
-    "搭高塔", "悬空叠木", "抽积木", "抽杆保球", "摇摆装货",
-    "收拾饭桌", "购物袋装载", "刷子簸箕清理", "四脚平台换一脚", "滚杠接力搬运",
-    "扶正骨牌", "桌面冰壶", "选择性接球", "移动火车装卸", "桌面守门员",
-    "托球过障碍", "推滑块持续留框", "反光追靶", "双槽稳水位", "双摆合拍",
+    "Tower building", "Cantilever", "Block extraction", "Rod removal", "Rocker loading",
+    "Table cleaning", "Grocery packing", "Sweeping", "Leg replacement", "Roller transport",
+    "Domino repair", "Tabletop curling", "Selective catching", "Train loading", "Goalkeeping",
+    "Spoon carry", "Slider tracking", "Mirror tracking", "Water levels", "Pendulum sync",
 )
 
-# Input rows in the workbook's 逐项打分 sheet, with upper bounds and integer flags.
+# Input rows in the workbook's Inputs sheet, with upper bounds and integer flags.
 UNBOUNDED = (math.inf, False)
 RATIO = (1, False)
 FLAG = (1, True)
@@ -79,19 +74,19 @@ def require(valid, reason):
 def score_observations(task, values):
     """Score a complete list of measurements in the workbook's order."""
     _, bounds = MEASUREMENTS[task]
-    require(len(values) == len(bounds), "实测输入项数不符")
+    require(len(values) == len(bounds), "Unexpected number of measurements")
     for value, (maximum, integer) in zip(values, bounds, strict=True):
         require(type(value) in (int, float) and math.isfinite(value) and 0 <= value <= maximum
-                and (not integer or int(value) == value), "实测值超范围或类型不符")
+                and (not integer or int(value) == value), "Measurement outside the allowed range or of the wrong type")
 
     match task:
         case 1:
             peak, end, limit, prep = values
-            require(0 <= end <= peak <= limit and limit > 0, "塔高或几何上界不符")
+            require(0 <= end <= peak <= limit and limit > 0, "Invalid tower height or geometric limit")
             score = max(5 * prep, (40 * peak + 60 * end) / limit)
         case 2:
             peak, end, reference, limit, prep = values
-            require(0 < reference < limit and end <= peak, "悬挑值或距离标尺不符")
+            require(0 < reference < limit and end <= peak, "Invalid overhang or distance scale")
 
             def scale(distance):
                 if distance <= reference:
@@ -103,7 +98,7 @@ def score_observations(task, values):
             rounds = zip(values[::2], values[1::2])
             stage_values = []
             for extraction, returned in rounds:
-                require(returned <= extraction, "放回塔顶须先完整抽出")
+                require(returned <= extraction, "Fully extract a block before replacing it on top")
                 stage_values.append(1 if returned else .3 * extraction)
             score = 100 * sum(stage_values) / 3
         case 4:
@@ -111,18 +106,18 @@ def score_observations(task, values):
             score = max(100 * rods / 12, 5 * partial) * balls / 6
         case 5:
             peak, end, prep = values
-            require(end <= peak, "终局留台数超过过程峰值")
+            require(end <= peak, "Final cargo count exceeds the peak count")
             score = max(5 * prep, (40 * peak + 60 * end) / 12)
         case 6:
             clean, restored, prep = values
             score = max(5 * prep, 60 * clean + 40 * restored / 3)
         case 7:
             packed, lifted, prep = values
-            require(packed + lifted <= 5, "同件货物只取最高阶段")
+            require(packed + lifted <= 5, "Count each grocery item at its highest stage only")
             score = max(5 * prep, 12 * packed + 20 * lifted)
         case 8:
             pan_only, in_bin, prep = values
-            require(pan_only + in_bin <= 12, "同粒碎屑只取最高阶段")
+            require(pan_only + in_bin <= 12, "Count each particle at its highest stage only")
             score = max(5 * prep, 100 * (.35 * pan_only + in_bin) / 12)
         case 9:
             removed_cm, approach, seconds, braced = values
@@ -135,10 +130,10 @@ def score_observations(task, values):
             score = max(5 * prep, 25 * repaired / 3 + 75 * propagated / 20)
         case 12:
             outer, inner = values[:2]
-            require(0 < inner < outer, "冰壶靶圈半径不符")
+            require(0 < inner < outer, "Invalid curling ring radii")
             fractions = []
             for start, end, released in zip(values[2::3], values[3::3], values[4::3]):
-                require(start > outer, "该表要求三盘从外圈外出发")
+                require(start > outer, "All three pucks must start outside the outer ring")
                 if released == 2:
                     fraction = max(.05, .4 * clip((start - end) / (start - outer))
                                    + .6 * clip((outer - end) / (outer - inner)))
@@ -160,7 +155,7 @@ def score_observations(task, values):
         case 17:
             score = 100 * values[0] / 50
         case 18 | 20:
-            require(sum(values) <= 18.0000001, "累计折合秒数超出 18 秒")
+            require(sum(values) <= 18.0000001, "Weighted time exceeds 18 seconds")
             score = 100 * sum(values) / 18
         case 19:
             score = 100 * values[0] / 18
@@ -172,21 +167,21 @@ def score_workbook(path):
 
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
-        sheet = workbook["逐项打分"]
-        require(sheet["A62"].value == "手扶平台达成", "请使用包含手扶平台输入格的修订版工作簿")
+        sheet = workbook["Inputs"]
+        require(sheet["A62"].value == "Platform braced", "Use the P1 workbook with the platform bracing field")
         results = []
         for task, (start, bounds) in MEASUREMENTS.items():
             values = [sheet.cell(row, 2).value for row in range(start, start + len(bounds))]
             empty = [value is None or value == "" for value in values]
-            score, status = None, "缺测"
+            score, status = None, "missing"
             if not all(empty):
                 if any(empty) or any(type(value) not in (int, float) for value in values):
-                    status = "待填齐"
+                    status = "incomplete"
                 else:
                     try:
-                        score, status = score_observations(task, values), "已出分"
+                        score, status = score_observations(task, values), "scored"
                     except ValueError:
-                        status = "核对输入"
+                        status = "check input"
             results.append({"id": f"{task:02}", "task": TASK_NAMES[task - 1],
                             "score": score, "status": status})
     finally:
@@ -204,7 +199,7 @@ def find_native(path):
     for directory in (path, path / "native", path / "data/native"):
         if (directory / "input/task.json").is_file():
             return directory
-    raise ValueError("未找到原生目录。请提供含 native 或 data/native 的局目录")
+    raise ValueError("Expected an episode with a native or data/native directory")
 
 
 class NativeRun:
@@ -214,7 +209,7 @@ class NativeRun:
         self.np = np
         self.native = find_native(path)
         live_source = source_root or self.native / "source"
-        require((live_source / "agentbenchmark").is_dir(), "缺少 agentbenchmark 源码，请指定 --source-root")
+        require((live_source / "agentbenchmark").is_dir(), "Missing agentbenchmark source. Specify --source-root")
         sys.path.insert(0, str(live_source))
         from agentbenchmark.evaluation import Frame
         from agentbenchmark.export import read_scene
@@ -228,7 +223,7 @@ class NativeRun:
         require(episode["status"] in {"submitted", "time_limit", "budget_exhausted"}
                 and episode["recording_completed"] and not episode["unconfirmed_request"]
                 and read_json(self.native / "run_audit.json")["passed"] and self.audit["coverage_complete"],
-                "该局缺少完整的有效终局或接触审计")
+                "Missing a valid terminal state or contact audit")
         self.episode = episode
         self.meta = read_json(self.native / "trace_manifest.json")
         self.dt = self.meta["dt"]
@@ -239,12 +234,12 @@ class NativeRun:
         require(self.meta["source"] == "native_capture" and self.dt > 0 and self.end >= self.decision >= 0
                 and len(self.frames) == self.meta["frames"] == self.audit["frames"]
                 and np.allclose([frame.t for frame in self.frames], np.arange(self.end + 1) * self.dt,
-                                atol=1e-7, rtol=0), "物理时间线不连续或与审计不一致")
+                                atol=1e-7, rtol=0), "Discontinuous physics timeline or audit mismatch")
 
     def window_start(self, seconds):
         start = self.end - round(seconds / self.dt)
         require(start >= 0 and self.frames[-1].t - self.frames[start].t >= seconds - 1e-7,
-                "原生末段记录不足")
+                "Insufficient terminal recording")
         return start
 
     def contact_rows(self, with_events=False):
@@ -259,10 +254,10 @@ class NativeRun:
                     if "monitor_ready" not in row:
                         row = json.loads(line)
                 require(row["tick"] == tick and row["monitor_ready"] and tick <= self.end,
-                        f"接触记录在物理步 {tick} 缺失")
+                        f"Contact record at physics step {tick} is missing")
                 seen += 1
                 yield tick, row
-        require(seen == self.end + 1, "接触记录长度与物理帧不符")
+        require(seen == self.end + 1, "Contact count differs from the physics frame count")
 
     def graph(self, row):
         from agentbenchmark.challenge_evaluation import canonical
@@ -387,7 +382,7 @@ def rocker(run):
     from agentbenchmark.geometry import corners
 
     materials = {name for name, body in run.bodies.items() if body.role == "material"}
-    require(len(materials) == 12, "摇台的百分制对应 12 件货物")
+    require(len(materials) == 12, "Rocker scoring requires 12 cargo items")
     bounds = {n: projected(run, n, corners(run.bodies[n], (0, 0, 0, 1, 0, 0, 0)))[0]
               for n in materials}
     heights = {n: run.poses(n)[:, 2] for n in materials}
@@ -428,7 +423,7 @@ def wipe(run):
     np, p = run.np, run.parameters
     points = np.asarray(p["stains_xy_m"])
     stains = np.column_stack((points, np.full(len(points), .0002)))
-    require(len(stains) > 0 and p["wipe_distance_m"] > WIPE_PATH_REDUCTION_M, "擦拭场景参数不符")
+    require(len(stains) > 0 and p["wipe_distance_m"] > WIPE_PATH_REDUCTION_M, "Invalid table cleaning parameters")
     half = np.asarray(p["cloth_half_xy_m"])
     threshold = p["wipe_distance_m"] - WIPE_PATH_REDUCTION_M
     position_limit = p["restore_position_tolerance_m"] + WIPE_RESTORE_INCREASE_M
@@ -649,7 +644,7 @@ TRACE_SCORERS = {
 
 def score_trace(path, source_root=None):
     run = NativeRun(path, source_root)
-    require(run.scene.task in TRACE_SCORERS, "直接读轨迹支持此次修订的五项。其余任务请用实测工作簿模式")
+    require(run.scene.task in TRACE_SCORERS, "Use scripts/score_p1.py for all 20 tasks or provide a measurement workbook")
     number, extractor = TRACE_SCORERS[run.scene.task]
     values, evidence = extractor(run)
     first, _ = MEASUREMENTS[number]
@@ -665,10 +660,10 @@ def score_trace(path, source_root=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="mode", required=True)
-    trace = sub.add_parser("trace", help="由一局的原生轨迹计算实测值和分数")
+    trace = sub.add_parser("trace", help="Extract measurements and score a native trace")
     trace.add_argument("episode", type=Path)
-    trace.add_argument("--source-root", type=Path, help="包含 agentbenchmark 和 robotower 的源码目录")
-    workbook = sub.add_parser("workbook", help="计算已填实测值的二十项工作簿")
+    trace.add_argument("--source-root", type=Path, help="Directory containing agentbenchmark and robotower")
+    workbook = sub.add_parser("workbook", help="Score the completed 20-task workbook")
     workbook.add_argument("xlsx", type=Path)
     args = parser.parse_args()
     try:

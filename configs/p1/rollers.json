@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "rollers",
-  "name": "滚杠接力搬运",
+  "name": "Roller transport",
   "bodies": [
     {
       "name": "table",

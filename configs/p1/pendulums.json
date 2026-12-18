@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "pendulums",
-  "name": "双摆合拍",
+  "name": "Pendulum sync",
   "bodies": [
     {
       "name": "table",

@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "rods",
-  "name": "抽杆保球",
+  "name": "Rod removal",
   "bodies": [
     {
       "name": "table",

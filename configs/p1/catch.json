@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "catch",
-  "name": "选择性接球",
+  "name": "Selective catching",
   "bodies": [
     {
       "name": "table",

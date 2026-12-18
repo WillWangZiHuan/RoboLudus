@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "bins",
-  "name": "双槽稳水位",
+  "name": "Water levels",
   "bodies": [
     {
       "name": "table",

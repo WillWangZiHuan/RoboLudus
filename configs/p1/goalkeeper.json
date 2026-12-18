@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "goalkeeper",
-  "name": "桌面守门员",
+  "name": "Goalkeeping",
   "bodies": [
     {
       "name": "table",

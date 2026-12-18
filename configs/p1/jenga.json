@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "jenga",
-  "name": "抽积木",
+  "name": "Block extraction",
   "bodies": [
     {
       "name": "table",

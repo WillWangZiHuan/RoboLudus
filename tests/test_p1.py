@@ -177,3 +177,22 @@ def test_english_task_table_and_workbook():
             assert book['Inputs'][f'B{first+len(limits)}'].data_type == 'f'
     finally:
         book.close()
+
+
+def test_english_model_inputs_and_scorer():
+    from agentbenchmark.stimuli import TEXT
+    from agentbenchmark.observation import model_text
+
+    assert len(TEXT['system'].splitlines()) == 8
+    assert json.dumps(TEXT, ensure_ascii=False).isascii()
+    assert p1.SCORER.read_text(encoding='utf-8').isascii()
+    assert TEXT['history_label'].format(i=1, cam='cam_head').isascii()
+    for task, row in p1.verified_plan().items():
+        assert p1.NAMES[task] == p1.TITLES[task]
+        assert p1.scene_path(task).read_text(encoding='utf-8').isascii()
+        obs = json.loads(model_text(public_packet(task, 'ready'), task, 100))
+        policy.annotate(obs, 0, None, row['deadline_steps'])
+        for api in ('responses', 'messages', 'chat'):
+            dialogue = policy.Dialogue(api, 'test', task, p1.instructions(task))
+            body = dialogue.request(obs, [(cam, 'data:image/png;base64,AAAA') for cam in policy.CAMERAS])
+            assert json.dumps(body, ensure_ascii=False).isascii(), (task, api)

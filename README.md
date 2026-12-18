@@ -19,7 +19,7 @@ python scripts/run_p1.py --task mirror
 python scripts/score_p1.py --inputs examples/p1_scores.json
 ```
 
-The reference run scores **626.88 / 2,000** with a mean of **31.34**. Use `python -m pytest -q` for the test suite. Export all scenes with `python scripts/build_scenes.py --p1 --output outputs/p1`.
+The scoring example gives **626.88 / 2,000** with a mean of **31.34**. Use `python -m pytest -q` for the test suite. Export all scenes with `python scripts/build_scenes.py --p1 --output outputs/p1`.
 
 ## Run an episode
 
@@ -40,13 +40,15 @@ python scripts/run_p1.py --task mirror --api responses --model gpt-6.2-astra \
 python scripts/score_p1.py runs/p1-astra/mirror
 ```
 
-P1 uses the exact Chinese model inputs specified by protocol 2.2. The [task list](PROTOCOL.md#tasks) links to camera replays. Each run saves a manifest, call receipts, native evidence and a scorecard.
+P1 uses the [English system prompt and task rules](agentbenchmark/p1_inputs.json). The [task list](PROTOCOL.md#tasks) links to camera replays. Each run saves a manifest, call receipts, native evidence and a scorecard.
 
 ## Score results
 
 Pass one audited directory per task from the same deployment to `scripts/score_p1.py`. For manual scoring, enter full-precision measurements in the blue cells on **Inputs**. Leave missing values blank. Run `python score_revised.py workbook filled.xlsx`.
 
-| Reference data | Tasks | Total | Mean |
+The examples verify scoring from fixed measurements. They do not measure performance under the English prompt.
+
+| Scoring examples | Tasks | Total | Mean |
 |---|---:|---:|---:|
 | [GPT-6.2 Astra](examples/p1_scores.json) | 20 | 626.88 | 31.34 |
 | [GPT-6.3 Astra](examples/p1_astra63.json) | 20 | 920.91 | 46.05 |

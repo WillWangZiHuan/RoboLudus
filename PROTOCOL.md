@@ -1,12 +1,12 @@
-# RoboLudus evaluation protocol 2.2
+# RoboLudus evaluation protocol 2.2 · English
 
-The main condition is `P1` under `roboludus-eval-2.2`. Each of six deployments runs one independent episode per task, for 120 primary episodes. Use the first valid completion for each deployment, task, opening and condition.
+The main condition is `P1` under `roboludus-eval-2.2-en`. Each of six deployments runs one independent episode per task, for 120 primary episodes. Use the first valid completion for each deployment, task, opening and condition.
 
 ## Setup
 
 Use Isaac Sim 5.1.0.0, RoboDojo commit `c639beb77097bdc15ac7553260c338bedf450802` and a 0.004 s physics step. Lock the simulator source, dependencies, cameras, controller, physical parameters, assets and initialization for the batch. Record GPU, driver, concurrency and memory failures. Keep rendering and physics settings identical across hardware.
 
-Use the [frozen scenes](configs/p1/manifest.json). Verify task, seed, raw file and layout digests. For the layout digest, remove only `parameters.seed` from a copy, serialize with `json.dumps(scene, sort_keys=True, allow_nan=False, separators=(',', ':'))` and hash the UTF-8 bytes with SHA-256. Check placement and stability after initialization.
+Use the [frozen scenes](configs/p1/manifest.json). The manifest SHA-256 is `806b4f0c41a7e1a860ad7c381ef0f37fc5ecd269d3528ca49add8eab2fe05d46`. Verify task, seed, raw file and layout digests. For the layout digest, remove only `parameters.seed` from a copy, serialize with `json.dumps(scene, sort_keys=True, allow_nan=False, separators=(',', ':'))` and hash the UTF-8 bytes with SHA-256. Check placement and stability after initialization.
 
 ## Tasks
 
@@ -37,7 +37,7 @@ Tasks 01–12 test physical action sequences. Tasks 13–20 form the decision cl
 
 ## Model input
 
-Start a fresh session for each episode. Give no demonstrations, practice, notes, external search or planning assistance. Keep the evaluator separate from the model. Use the [frozen eight-line system prompt and task text](agentbenchmark/p1_inputs.json) verbatim. The first user turn contains the initial observation without an extra instruction. The prompt SHA-256 is `c534ccd11fa2daa5b4274a234e046b483e086e4edd6246df3bf9762f83e2baf0`.
+Start a fresh session for each episode. Give no demonstrations, practice, notes, external search or planning assistance. Keep the evaluator separate from the model. Use the [frozen eight-line system prompt and task text](agentbenchmark/p1_inputs.json) verbatim. The first user turn contains the initial observation without an extra instruction. The prompt SHA-256 is `812a34f764ef020d1c0fe36e8a0ac6a25a625947c701d059be70dda8ff0ec084`.
 
 Send three synchronized, unmarked 640 × 480 RGB images in order from `cam_head`, `cam_left_wrist` and `cam_right_wrist`. Keep the original pixels. Include joints, grippers, tool poses, control templates, calibration, physics step, action feedback and public rules in `calibration.task`. Exclude seeds, ground truth, contacts, hidden parameters, future events and live scores.
 
@@ -93,10 +93,10 @@ Register controls in advance, vary only the named factor and report separately.
 
 Complete the task-specific observation period. Keep valid zero scores, early exits and exhausted budgets. Leave missing or unverified episodes unscored. Record interruptions separately. Resume only with intact state and proof of single execution. Otherwise preserve the failed attempt and start a new numbered attempt with the same frozen configuration and fresh context. Changes to physics, prompts, criteria or adapter semantics require a distinct version and new matched runs.
 
-Use the [frozen scoring functions](configs/p1/reference/score_revised.py) with SHA-256 `24e5aec5f3408c5634e73dcd325da3baf3946f5caddaf069652d65a082bd859f`. The [scoring command](scripts/score_p1.py) extracts measurements for tasks 01, 05, 06, 09 and 16 directly through the reference scorer and uses [measurement functions](agentbenchmark/measurements.py) for the other tasks. Retain the raw measurements. Apply `score_observations` to each task and round half up to two decimals. Sum the 20 scores and divide by 20 for the mean. Report both group means. For partial sets, give coverage, task IDs and subset mean only. Pair only verified matching openings.
+Use the [frozen scoring functions](configs/p1/reference/score_revised.py) with SHA-256 `92a32701676fee7ed85829591c7d0ddd8564bc83ee72713458e2119fd7ef7964`. The [scoring command](scripts/score_p1.py) extracts measurements for tasks 01, 05, 06, 09 and 16 directly through the reference scorer and uses [measurement functions](agentbenchmark/measurements.py) for the other tasks. Retain the raw measurements. Apply `score_observations` to each task and round half up to two decimals. Sum the 20 scores and divide by 20 for the mean. Report both group means. For partial sets, give coverage, task IDs and subset mean only. Pair only verified matching openings.
 
 **Mirror tracking.** Use the fixed pivot and 18.7 cm side grip. After the robot adjusts the mirror, the [scorer](agentbenchmark/regulation.py) continues after release. A spot within radius R = 2.4 cm earns full credit. An on-screen spot at distance R < d < 8R earns `0.60 × (8R − d) / (7R)`. Other frames earn zero. Divide weighted seconds by 18 and multiply by 100.
 
 Freeze a batch manifest and write `protocol_manifest.json` per attempt. Include deployment, condition, task, seed, slot, attempt, parent, Git revision, source and asset hashes, runtime, initial state, calibration, timing, prompt and action hashes, history settings, actual receipts, usage, termination, audit and scoring evidence. Mark unavailable usage as unknown.
 
-Before running, verify the [source specification](configs/p1/reference/protocol.txt), scenes, prompts and adapter parity. Test invalid actions, the seventh recall, the final interaction, timeouts and encrypted history removal. Before reporting, reconcile every request, image, reply, budget, action, feedback and physics step. Check file sizes and SHA-256 digests, terminal evidence and score reproduction. Report deployment differences, valid counts, reasons for missing data and interruptions.
+Before running, verify this protocol, the scenes, the prompts and adapter parity. Test invalid actions, the seventh recall, the final interaction, timeouts and encrypted history removal. Before reporting, reconcile every request, image, reply, budget, action, feedback and physics step. Check file sizes and SHA-256 digests, terminal evidence and score reproduction. Report deployment differences, valid counts, reasons for missing data and interruptions.

@@ -34,13 +34,13 @@ TITLES = {
     "bins": "Water levels",
     "pendulums": "Pendulum sync"
 }
-ID = "roboludus-eval-2.2"
+ID = "roboludus-eval-2.2-en"
 DIRECTORY = ROOT / "configs/p1"
-PROTOCOL = DIRECTORY / "reference/protocol.txt"
+PROTOCOL = ROOT / "PROTOCOL.md"
 SCORER = DIRECTORY / "reference/score_revised.py"
-PROTOCOL_SHA = "70e86e0d2aa64d6842fed3fd309698700579c330f8fcb3f6878e84331b7f15c5"
-PROMPT_SHA = "c534ccd11fa2daa5b4274a234e046b483e086e4edd6246df3bf9762f83e2baf0"
-SCORER_SHA = "24e5aec5f3408c5634e73dcd325da3baf3946f5caddaf069652d65a082bd859f"
+PROTOCOL_SHA = "0dae09f61ff0e0013872fdf396ddb5e038024ffb8723b97607288302920e1aec"
+PROMPT_SHA = "812a34f764ef020d1c0fe36e8a0ac6a25a625947c701d059be70dda8ff0ec084"
+SCORER_SHA = "92a32701676fee7ed85829591c7d0ddd8564bc83ee72713458e2119fd7ef7964"
 
 
 def digest(path):
@@ -74,17 +74,22 @@ def verified_plan():
         raise ValueError("Protocol or system prompt mismatch")
     if digest(SCORER) != SCORER_SHA:
         raise ValueError("Scorer mismatch")
-    rows = json.loads((DIRECTORY / "manifest.json").read_bytes())
+    manifest = DIRECTORY / "manifest.json"
+    document = PROTOCOL.read_text(encoding="utf-8")
+    if f"`{digest(manifest)}`" not in document:
+        raise ValueError("Scene manifest checksum mismatch")
+    rows = json.loads(manifest.read_bytes())
     table = [[cell.strip().strip("`") for cell in line.split("|")[1:-1]]
-             for line in PROTOCOL.read_text(encoding="utf-8").splitlines()
+             for line in document.splitlines()
              if line.startswith("| ") and line[2:4].isdigit() and line[4:7] == " | "]
     if len(table) != len(rows) or len(rows) != 20 or {r["task"] for r in rows} != set(NAMES):
         raise ValueError("Expected 20 ordered tasks")
     for i, (row, cells) in enumerate(zip(rows, table, strict=True), 1):
         task = row["task"]
         deadline = row["deadline_steps"]
-        expected = [f"{i:02}", NAMES[task], task, str(row["seed"]), str(deadline or "—"),
-                    {"on_demand":TEXT["on_demand"], "continuous":TEXT["continuous"]}[row["render_mode"]], row["layout_sha256"]]
+        title = f"[{NAMES[task]}](media/{task}/demo.mp4)"
+        expected = [f"{i:02}", title, task, str(row["seed"]), str(deadline or "—"),
+                    TEXT[row["render_mode"]]]
         if cells != expected or row["index"] != i or row["budget"] != 100 or row["mode"] != "paused":
             raise ValueError(f"Incorrect P1 configuration for {task}")
         verify_scene(scene_path(task), row)

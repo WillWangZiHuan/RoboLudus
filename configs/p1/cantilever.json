@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "cantilever",
-  "name": "悬空叠木",
+  "name": "Cantilever",
   "bodies": [
     {
       "name": "table",

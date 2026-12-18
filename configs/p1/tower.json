@@ -5,7 +5,7 @@
   "frame": "tabletop_relative_z_up",
   "world_tabletop_z_m": 0.765,
   "task": "tower",
-  "name": "搭高塔",
+  "name": "Tower building",
   "bodies": [
     {
       "name": "table",
@@ -595,7 +595,7 @@
   ],
   "parameters": {
     "source_material_version": "asymmetric-v3-no-step",
-    "source": "底层/RoboTower/src/robotower/materials.py",
+    "source": "foundation/RoboTower/src/robotower/materials.py",
     "layout_id": "front-central-surround-v2",
     "build_zone": {
       "version": "front-central-tower-zone-v2",
@@ -617,7 +617,7 @@
         0.3,
         0.3
       ],
-      "rule": "整个连通结构的水平投影须在区域内，边界包含在内；最终一秒越界的结构不计分。"
+      "rule": "The entire horizontal projection of the connected structure must lie inside the zone, including its boundary. A structure that extends outside the zone during the final second earns no credit."
     },
     "seed": 1001
   },
