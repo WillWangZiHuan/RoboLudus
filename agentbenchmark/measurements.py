@@ -500,14 +500,19 @@ def measure(run):
     if task == "rods":
         return rods(run)
     if task == "grocery":
-        packed = set(raw["packed"])
-        lifted = set(audit["lifted_items"]) if audit["longest_lift_seconds"] >= .5 else set()
-        if raw["egg_broken"]:
-            packed.discard("egg")
-            lifted.discard("egg")
-        proof = milestone(run)
-        prepared = proof.get("event") == "lifted_20mm" or audit.get("hand_opened", False)
-        return [len(packed - lifted), len(lifted), int(prepared)], proof
+        from .grocery_rules import VERSION
+        from .household_evaluation import audit as replay, evaluate
+        if p.get("score_protocol") != VERSION:
+            raise ValueError("Incompatible grocery task")
+        trace = Trace(run.frames, run.decision * run.dt, run.dt, "native_capture")
+        observed = replay(run.scene, trace, (row for _, row in run.contact_rows(with_events=True)))
+        result = evaluate(run.scene, trace, observed)
+        card = result["grocery_score"]
+        if (card != raw.get("grocery_score") or result["grocery_evidence"] != raw.get("grocery_evidence")
+                or observed["packing_progress"] != audit.get("packing_progress")):
+            raise ValueError("Grocery measurements differ from the recorded physics")
+        values = [card["sheet_inputs"][f"B{i}"] for i in (47, 48, 49)]
+        return values, dict(version=VERSION, stages=card["stages"], **result["grocery_evidence"])
     if task == "sweep":
         delivered = set(raw["disposed"]) & set(audit["pan_transferred_to_bin"])
         pan = set(audit["pan_collected"]) - delivered

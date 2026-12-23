@@ -27,25 +27,51 @@ def write_household_scene(scene,target):
             uv=[((u-center[0])/.052+.5,(v-center[1])/.052+.5) for u,v,z in points]
             surfaces.mesh(f'/World/stains/cell_{i}',points,[[0,1,2,3]],stain,uv)
     elif scene.task=='grocery':
-        if 'paper_facets' in scene.parameters:
-            from .kraft_bag import dress
-            dress(stage,scene,surfaces)
-            if 'shared_corner_collision_pairs' in scene.parameters:
-                from pxr import UsdPhysics
-                for first,second in scene.parameters['shared_corner_collision_pairs']:
-                    prim=stage.GetPrimAtPath('/World/'+first)
-                    UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel().AddTarget('/World/'+second)
-            if 'paper_solver_iterations' in scene.parameters:
-                # The crease network and the opposing fingertips load the same
-                # thin panel. Resolve the competing constraints on the paper.
-                position,velocity=scene.parameters['paper_solver_iterations']
-                for name in scene.parameters['paper_facets']:
-                    prim=stage.GetPrimAtPath('/World/'+name)
-                    prim.GetAttribute('physxRigidBody:solverPositionIterationCount').Set(position)
-                    prim.GetAttribute('physxRigidBody:solverVelocityIterationCount').Set(velocity)
-        else:
-            from .model_assets import replace_visual
-            replace_visual(stage,'bag','bag',scene.mapping()['bag'].color)
+        from .kraft_bag import dress
+        dress(stage,scene,surfaces)
+        # Let paper bend at its creases and keep each thin face load-bearing.
+        for name in scene.parameters['paper_facets']:
+            mat = stage.GetPrimAtPath('/World/' + name + '/Material')
+            mat.AddAppliedSchema('PhysxMaterialAPI')
+            mat.CreateAttribute('physxMaterial:compliantContactStiffness',
+                                Sdf.ValueTypeNames.Float).Set(scene.parameters['paper_contact_stiffness_N_per_m'])
+            mat.CreateAttribute('physxMaterial:compliantContactDamping',
+                                Sdf.ValueTypeNames.Float).Set(scene.parameters['paper_contact_damping_Ns_per_m'])
+        # A crease trapped between the wrist and other facets can produce
+        # a single solver impulse hundreds of times larger than normal.
+        # The glued floor carries several times the full load on one point.
+        for name in ('bag', *scene.parameters['paper_facets']):
+            body = stage.GetPrimAtPath('/World/' + name)
+            impulse = .025 if name == 'bag' else scene.parameters['paper_max_impulse_Ns']
+            body.CreateAttribute('physxRigidBody:maxContactImpulse',
+                                 Sdf.ValueTypeNames.Float).Set(impulse)
+            body.CreateAttribute('physxRigidBody:maxDepenetrationVelocity',
+                                 Sdf.ValueTypeNames.Float).Set(.5)
+            # A light, broad panel loses energy to the air as it rotates.
+            # Use native rigid-body bounds beyond the table-work envelope
+            # to prevent a contact singularity from integrating a huge step.
+            body.CreateAttribute('physxRigidBody:maxLinearVelocity',
+                                 Sdf.ValueTypeNames.Float).Set(4.)
+            body.CreateAttribute('physxRigidBody:maxAngularVelocity',
+                                 Sdf.ValueTypeNames.Float).Set(1440.)
+            if name != 'bag':
+                body.CreateAttribute('physxRigidBody:linearDamping',
+                                     Sdf.ValueTypeNames.Float).Set(1.)
+                body.CreateAttribute('physxRigidBody:angularDamping',
+                                     Sdf.ValueTypeNames.Float).Set(1.5)
+                paper_material = stage.GetPrimAtPath('/World/' + name + '/Material')
+                paper_material.GetAttribute('physics:staticFriction').Set(.45)
+                paper_material.GetAttribute('physics:dynamicFriction').Set(.35)
+        if 'paper_solver_iterations' in scene.parameters:
+            # The crease network and the opposing fingertips load the same
+            # thin panel. Resolve the competing constraints on the paper.
+            position,velocity=scene.parameters['paper_solver_iterations']
+            for name in scene.parameters['paper_facets']:
+                prim=stage.GetPrimAtPath('/World/'+name)
+                prim.GetAttribute('physxRigidBody:solverPositionIterationCount').Set(position)
+                prim.GetAttribute('physxRigidBody:solverVelocityIterationCount').Set(velocity)
+        from .folding_sack import filter_seams
+        filter_seams(stage, scene)
         broken = material('cracked_carton',(.23,.055,.025),.96)
         from .household_geometry import eggs_lid_height
         path=np.array([[-.048,-.021],[-.025,-.009],[-.014,-.016],[.009,.007],[.029,.001],[.047,.020]])

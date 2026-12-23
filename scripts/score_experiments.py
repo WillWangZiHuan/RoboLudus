@@ -35,7 +35,9 @@ def task_score(card):
              'train': 'items', 'goalkeeper': 'saves', 'carry': 'successes'}
     if task in units:
         return raw if progress else 0, units[task]
-    points = {'grocery': (11, 'units'), 'sweep': (24, 'steps'), 'curling': (9, 'points')}
+    if task == 'grocery':
+        return round(progress * 100, 2), 'points'
+    points = {'sweep': (24, 'steps'), 'curling': (9, 'points')}
     if task in points:
         scale, unit = points[task]
         return round(progress * scale), unit

@@ -32,6 +32,9 @@ def test_detailed_shells_keep_exact_colliders_and_resolved_assets(task,tmp_path)
         assert prim.HasAPI(UsdPhysics.RigidBodyAPI)==(not body.static)
         if not body.static:assert UsdPhysics.MassAPI(prim).GetMassAttr().Get()==pytest.approx(body.mass_properties()[0],rel=1e-6)
     hulls={f'/World/{name}/rebuilt/part_0' for name in scene.parameters.get('debris_visual_hulls',())}
+    hulls.update(f'/World/{body.name}/shape_{i}' for body in scene.bodies
+                 for i, part in enumerate(body.parts) if part.kind == 'triangular_prism')
+    assert all(stage.GetPrimAtPath(path).IsA(UsdGeom.Mesh) for path in hulls)
     for prim in stage.Traverse():
         if prim.IsA(UsdGeom.Mesh):
             mesh=UsdGeom.Mesh(prim);points=np.asarray(mesh.GetPointsAttr().Get());indices=np.asarray(mesh.GetFaceVertexIndicesAttr().Get())

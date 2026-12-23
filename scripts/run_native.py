@@ -45,6 +45,12 @@ def main():
     if args.frozen_scene:
         from scripts.check_seeded_layouts import authored_layout_digest
         scene_data = json.loads(args.frozen_scene.read_text())
+        if args.task == 'grocery':
+            from agentbenchmark.folding_sack import VERSION as layout
+            from agentbenchmark.grocery_rules import VERSION as scoring
+            params = scene_data['parameters']
+            if params.get('layout_version') != layout or params.get('score_protocol') != scoring:
+                parser.error("Grocery scene and scoring versions must match the current task")
         if (scene_data['task'] != args.task or scene_data['parameters']['seed'] != args.seed or
                 authored_layout_digest(scene_data).hex() != args.layout_sha256):
             parser.error("Frozen scene does not match the declared task, seed, and layout digest")

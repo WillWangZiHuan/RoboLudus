@@ -1,75 +1,100 @@
-from types import SimpleNamespace
+"""The exported sack has a free floor, articulated panels and two passive springs."""
+from itertools import combinations
 
 import numpy as np
 import pytest
+from pxr import Usd, UsdGeom, UsdPhysics
 
-from agentbenchmark.geometry import quat
-from agentbenchmark.paper_creases import PaperCreases
-
-
-def material():
-    hinge = dict(parent='a', body='b', frame_q=quat([0, 0, 1], np.pi / 2),
-                 spring_Nm_per_rad=.0264, rest_deg=0.)
-    return PaperCreases(SimpleNamespace(joints=[hinge], parameters={
-        'crease_yield_angle_deg': 15., 'crease_target_resolution_deg': .015}))
+from agentbenchmark.folding_sack import FOLDED_DEG, PANELS
+from agentbenchmark.household_assets import write_household_scene
+from agentbenchmark.household_scenes import grocery
 
 
-def orientations(degrees):
-    # The bodies share a world rotation about z. The hinge itself bends about local y.
-    q = np.asarray(quat([0, 0, 1], 1.21))
-    r = np.asarray(quat([0, 1, 0], np.deg2rad(degrees)))
-    product = [q[0]*r[0]-q[1:]@r[1:], *(q[0]*r[1:]+r[0]*q[1:]+np.cross(q[1:], r[1:]))]
-    return [q, product]
-
-
-def test_crease_load_unload_and_reverse_with_positive_work():
-    model = material()
-    for angle, rest in [(0, 0), (10, 0), (40, 25), (55, 40), (50, 40), (25, 40), (-5, 10)]:
-        model.advance(orientations(angle))
-        assert model.rest[0] == pytest.approx(rest)
-    assert model.plastic_work_j == pytest.approx(.0264*np.deg2rad(15)*np.deg2rad(70))
-
-
-def test_quaternion_sign_and_small_solver_jitter_do_not_change_fold():
-    model = material()
-    pose = np.array(orientations(35))
-    model.advance(pose)
-    work = model.plastic_work_j
-    for p in [pose*[-1., -1., -1., -1.], [-pose[0], pose[1]], orientations(35.01)]:
-        assert not model.advance(p).size
-    assert model.plastic_work_j == work
-
-
-def test_rigid_body_rotation_at_rest_never_opens_the_fold():
-    model = material()
-    for angle in np.linspace(-np.pi, np.pi, 32):
-        q = quat([1, 2, -1], angle)
-        assert not model.advance([q, q]).size
-    assert model.rest.tolist() == [0.]
-    assert model.plastic_work_j == 0.
-
-
-def test_mounted_fold_updates_angular_targets_once(tmp_path):
-    from pxr import Usd, UsdPhysics
-    from agentbenchmark.household_assets import write_household_scene
-    from agentbenchmark.household_scenes import build
-    from agentbenchmark.paper_creases import MountedPaperCreases
-
-    scene = build('grocery', 1001)
-    path = tmp_path / 'grocery.usda'
+@pytest.fixture(scope='module')
+def mounted(tmp_path_factory):
+    scene = grocery(1001)
+    path = tmp_path_factory.mktemp('grocery') / 'folds.usda'
     write_household_scene(scene, path)
-    stage = Usd.Stage.Open(str(path))
-    folds = MountedPaperCreases(scene, stage, '/World')
-    hinges = scene.joints
-    facets = set(scene.parameters['paper_facets'])
+    return scene, Usd.Stage.Open(str(path))
 
-    assert len(hinges) == 48 and len(facets) == 32
-    orientations = np.tile([1., 0., 0., 0.], (len(folds.material.names), 1))
-    target = next(i for i,h in enumerate(hinges) if h['parent'] != 'bag')
-    orientations[folds.material.children[target]] = quat(folds.material.axes[target], np.deg2rad(110))
-    changed = folds.advance(orientations)
-    assert target in changed and len(changed) < len(hinges)
-    for i, attr in enumerate(folds.targets):
-        if i in changed:
-            assert attr.Get() == pytest.approx(folds.material.rest[i])
-    assert not folds.advance(orientations).size
+
+def test_only_the_end_gussets_supply_restoring_torque(mounted):
+    scene, stage = mounted
+    joints = {p.GetName(): p for p in stage.Traverse() if p.IsA(UsdPhysics.Joint)}
+    assert len(joints) == len(scene.joints) == 12
+    assert stage.GetPrimAtPath('/World/bag').HasAPI(UsdPhysics.RigidBodyAPI)
+    sprung = set()
+    for entry in scene.joints:
+        prim = joints[entry['name']]
+        joint = UsdPhysics.RevoluteJoint(prim)
+        assert joint and joint.GetJointEnabledAttr().Get()
+        assert joint.GetAxisAttr().Get() == entry['axis']
+        assert list(map(str, joint.GetBody0Rel().GetTargets())) == ['/World/'+entry['parent']]
+        assert list(map(str, joint.GetBody1Rel().GetTargets())) == ['/World/'+entry['body']]
+        np.testing.assert_allclose(joint.GetLocalPos0Attr().Get(), entry['parent_anchor'], atol=1e-8)
+        np.testing.assert_allclose(joint.GetLocalPos1Attr().Get(), entry['local_anchor'], atol=1e-8)
+        for q in (joint.GetLocalRot0Attr().Get(), joint.GetLocalRot1Attr().Get()):
+            np.testing.assert_allclose([q.GetReal(), *q.GetImaginary()], entry['frame_q'], atol=1e-7)
+        limits = [joint.GetLowerLimitAttr().Get(), joint.GetUpperLimitAttr().Get()]
+        assert limits == pytest.approx(entry['limits_deg'])
+        drive = UsdPhysics.DriveAPI(prim, 'angular')
+        assert drive.GetTypeAttr().Get() == 'force'
+        assert drive.GetTargetVelocityAttr().Get() == 0.
+        assert drive.GetTargetPositionAttr().Get() == pytest.approx(entry['rest_deg'])
+        damping = scene.parameters['passive_damping_Nms_per_rad']
+        assert drive.GetDampingAttr().Get() == pytest.approx(damping*np.pi/180)
+        stiffness = drive.GetStiffnessAttr().Get()
+        assert stiffness == pytest.approx(entry['spring_Nm_per_rad']*np.pi/180)
+        if stiffness:
+            assert entry['parent'] == 'bag'
+            assert limits == [0., 90.-FOLDED_DEG]
+            assert 0. < entry['rest_deg'] < limits[1]
+            sprung.add(entry['body'])
+        else:
+            assert entry['rest_deg'] == 0.
+    assert sprung == {'paper_left', 'paper_right'}
+
+
+def test_only_panels_sharing_a_seam_or_corner_have_collision_filters(mounted):
+    _, stage = mounted
+    vertices = {'bag': (0, 1, 2, 3), **PANELS}
+    expected = {frozenset((a, b)) for a, b in combinations(vertices, 2)
+                if set(vertices[a]).intersection(vertices[b])}
+    actual = set()
+    for name in vertices:
+        prim = stage.GetPrimAtPath('/World/'+name)
+        relation = prim.GetRelationship('physics:filteredPairs')
+        if relation:
+            for target in relation.GetTargets():
+                assert target.GetParentPath() == '/World'
+                actual.add(frozenset((name, target.name)))
+    assert actual == expected
+
+
+def test_rendered_sheets_and_glued_walls_meet_the_collision_seams(mounted):
+    scene, stage = mounted
+    for name, corners in scene.parameters['paper_facets'].items():
+        root = f'/World/{name}'
+        part, = scene.mapping()[name].parts
+        collider = stage.GetPrimAtPath(root+'/shape_0')
+        assert collider.HasAPI(UsdPhysics.CollisionAPI)
+        if len(corners) == 3:
+            hull = UsdGeom.Mesh(collider)
+            np.testing.assert_allclose(hull.GetPointsAttr().Get(), part.prism_vertices(), atol=1e-8)
+            assert UsdPhysics.MeshCollisionAPI(collider).GetApproximationAttr().Get() == 'convexHull'
+        else:
+            assert collider.IsA(UsdGeom.Cube)
+        sheet = UsdGeom.Mesh.Get(stage, root+'/rebuilt/sheet')
+        points = np.asarray(sheet.GetPointsAttr().Get())
+        for corner in corners:
+            assert np.linalg.norm(points-corner, axis=1).min() < 1e-7
+        hem = UsdGeom.Mesh.Get(stage, root+'/rebuilt/hem')
+        assert bool(hem) == (name in scene.parameters['rim_edges'])
+        for mesh in (sheet, hem) if hem else (sheet,):
+            assert mesh.GetDoubleSidedAttr().Get()
+            uv = np.asarray(UsdGeom.PrimvarsAPI(mesh).GetPrimvar('st').Get())
+            assert np.linalg.matrix_rank(uv-uv.mean(axis=0)) == 2
+    for i, wall in enumerate(scene.parameters['glued_base_walls']):
+        mesh = UsdGeom.Mesh.Get(stage, f'/World/bag/rebuilt/wall_{i}')
+        np.testing.assert_allclose(mesh.GetPointsAttr().Get(), wall, atol=1e-8)
+        assert stage.GetPrimAtPath(f'/World/bag/shape_{i+1}').HasAPI(UsdPhysics.CollisionAPI)

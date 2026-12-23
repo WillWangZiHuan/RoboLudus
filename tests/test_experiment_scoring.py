@@ -40,13 +40,78 @@ def test_cleaning_and_sweeping_preserve_independent_work():
     assert card['progress'] == pytest.approx(4/24)
 
 
-def test_sack_requires_observed_entry_and_intact_goods():
-    contacts = dict(hand_opened=True, ever_entered_through_open_mouth=['eggs','can'], final_lift_seconds=0.)
-    card = evaluate('grocery', 0, contacts, packed=[], egg_broken=True)
-    assert card['progress'] == pytest.approx(2/11)
-    contacts['hand_opened'] = False
-    with pytest.raises(ValueError, match='order'):
-        evaluate('grocery', 0, contacts, packed=[], egg_broken=True)
+@pytest.fixture
+def grocery_record():
+    from agentbenchmark.grocery_rules import score
+    # The can brushed a crease, and the egg carton was damaged.
+    contacts = dict(coverage_complete=True, violations=[], hand_opened=True, egg_broken=True,
+                    ever_entered_through_open_mouth=['eggs'], final_lift_seconds=0.,
+                    packing_progress={'seated_through_mouth': ['can']})
+    evidence = dict(hand_opened=True, usable_open_s=1., picked_up=['can'], entered=['can', 'eggs'],
+                    retained_fraction={'can': .9}, lift_fraction={}, egg_broken=True)
+    result = dict(task='grocery', score=0, unit='intact_lifted_items', success=False,
+                  packed=[], egg_broken=True, intact_retained=[],
+                  grocery_evidence=evidence, grocery_score=score(evidence))
+    return build('grocery', 1001), result, contacts
+
+
+def test_grocery_reports_share_the_measured_score_without_a_completion_bonus(grocery_record):
+    from agentbenchmark.grocery_rules import VERSION
+    from agentbenchmark.normalized_scoring import score_100
+    from scripts.score_experiments import task_score
+    scene, result, contacts = grocery_record
+    card = progress_card(scene, result, contacts)
+    assert card['raw_score'] == 0 and not card['complete']
+    assert card['progress'] == .22 and task_score(card) == (22., 'points')
+    assert card['components']['intact_entered'] == ['can']
+    assert card['components']['packing'] == result['grocery_evidence']
+    for version in (None, VERSION):
+        normalized = score_100(scene, None, result, contacts, card, version=version)
+        assert normalized == result['grocery_score']
+        assert normalized['sheet_inputs'] == {'B47': 1, 'B48': 1., 'B49': 2}
+
+
+@pytest.mark.parametrize('change', ['hand', 'entry', 'broken', 'lift'])
+def test_grocery_rejects_inconsistent_physical_evidence(grocery_record, change):
+    scene, result, contacts = grocery_record
+    if change == 'hand':
+        contacts['hand_opened'] = False
+    elif change == 'entry':
+        contacts['packing_progress']['seated_through_mouth'] = []
+    elif change == 'broken':
+        result['egg_broken'] = False
+    else:
+        result['packed'] = ['eggs']
+    with pytest.raises(ValueError):
+        progress_card(scene, result, contacts)
+
+
+@pytest.mark.parametrize('change', ['protocol', 'measurements', 'card', 'total'])
+def test_grocery_cannot_fall_back_to_a_different_rubric(grocery_record, change):
+    from agentbenchmark.normalized_scoring import score_100
+    scene, result, contacts = grocery_record
+    if change == 'protocol':
+        scene.parameters.pop('score_protocol')
+    elif change == 'measurements':
+        result.pop('grocery_evidence')
+    elif change == 'card':
+        result.pop('grocery_score')
+    else:
+        result['grocery_score']['total'] = 100.
+    with pytest.raises(ValueError):
+        progress_card(scene, result, contacts)
+    with pytest.raises(ValueError):
+        score_100(scene, None, result, contacts, {})
+
+
+def test_grocery_rejects_explicitly_incompatible_normalization(grocery_record):
+    from agentbenchmark.normalized_scoring import LEGACY_VERSION, score_100, score_v1
+    scene, result, contacts = grocery_record
+    card = progress_card(scene, result, contacts)
+    with pytest.raises(ValueError, match='folded grocery'):
+        score_100(scene, None, result, contacts, card, version=LEGACY_VERSION)
+    with pytest.raises(ValueError, match='folded grocery'):
+        score_v1(scene, None, result, contacts, card)
 
 
 def test_regulation_counts_free_valid_seconds_and_open_tasks_have_no_success_cutoff():

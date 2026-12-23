@@ -1,47 +1,62 @@
-"""A scored lift must retain the entire item inside the live gussets."""
-import json
-from pathlib import Path
+"""A rectangular bounding box alone cannot establish a legal lift."""
 import numpy as np
 import pytest
 
-from agentbenchmark.evaluation import Trace, evaluate
-from agentbenchmark.geometry import quat
-from agentbenchmark.household_evaluation import audit, contained
-from agentbenchmark.household_scenes import build
-from test_household import frame, rim_grip, row
+from agentbenchmark.evaluation import Trace
+from agentbenchmark.household_evaluation import contained, evaluate
+from agentbenchmark.household_scenes import grocery
+from test_folded_grocery_contacts import hold_aloft, lower_into_bag, move_item
 
 
-@pytest.mark.parametrize(('side_x','expected'), [(None,1), (.036,0), (.059,0)])
-def test_item_leaves_gusset_during_lift(side_x,expected):
-    scene=build('grocery')
-    p=scene.parameters
-    base=np.array(scene.mapping()['bag'].position)
-    trace=Trace([],2.,.1,'synthetic_fixture')
-    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
-    rows=[]
-    for tick in range(51):
-        f=frame(scene,tick*.1)
-        pairs=[]
-        if 1<=tick<=6:
-            f.poses.update({n:q.copy() for n,q in spread.items()})
-            pairs.append(('robot:/robot1/link7',p['rim_nodes'][0][0]))
-        if tick>=2:
-            xyz=[0.,.001,{2:.25,3:.20,4:.17,5:.13}.get(tick,.05)]
-            if tick==20 and side_x is not None:
-                # At (y,z)=(1,138) mm the actual right wall lies at x=43.68 mm.
-                # With 13 mm half-thickness, the 36 mm case straddles the panel;
-                # in the 59 mm case even the centre lies outside it.
-                xyz=[side_x,.001,.138]
-            f.poses['pasta']=[*(base+xyz),*quat((0,0,1),np.pi/2)]
-        events=[]
-        if tick>=15:
-            for n in ('bag','pasta',*p['paper_facets']):
-                f.poses[n][2]+=.081
-            pairs,events=rim_grip(scene,f)
-            assert contained(scene,f,'pasta','bag',p['bag_inner_xy_m'],p['bag_floor_m'],p['bag_rim_m'])
-        trace.frames.append(f)
-        rows.append(row(tick,pairs,events))
-    report=audit(scene,trace,rows)
-    assert report['entered_through_open_mouth']==['pasta']
-    assert report['final_lift_seconds']>=p['lift_hold_s']
-    assert evaluate(scene,trace,report)['score']==expected
+@pytest.mark.parametrize('x,strict,total', [
+    (.050, True, 28.),    # Fully inside.
+    (.057, False, 28.),   # Only a shallow crease contact.
+    (.061, False, 16.),   # Piercing the gusset loses retention and lift.
+])
+def test_lift_checks_the_real_gusset_inside_the_rectangular_bounds(x, strict, total):
+    scene = grocery(1001)
+    p = scene.parameters
+    state, frames = lower_into_bag(scene, 'can', dt=.02)
+    assert state.entered == {'can'}
+    move_item(state, frames, 'can', [x, 0., .055])
+    hold_aloft(state, frames, 1)
+    f = frames[-1]
+    assert contained(scene, f, 'can', 'bag', p['bag_inner_xy_m'], p['bag_floor_m'], p['bag_rim_m'])
+    sack = state.sack_interior
+    shell = sack.surface(f)
+    assert sack.contains(shell, f, 'can') is strict
+    assert sack.volume_fraction(shell, f, 'can') > .95
+    decision_end = f.t
+    hold_aloft(state, frames, 150, decision=False)
+    trace = Trace(frames, decision_end, state.dt, 'synthetic_fixture')
+    result = evaluate(scene, trace, state.report())
+    assert result['lift_verified']
+    assert result['packed'] == (['can'] if strict else [])
+    assert result['grocery_score']['total'] == total
+
+
+@pytest.mark.parametrize('yaw', [0., 90., 180., 270.])
+def test_walls_and_floor_block_entry_in_any_bag_orientation(yaw):
+    from scipy.spatial.transform import Rotation
+    from agentbenchmark.kraft_bag import SackInterior
+    from test_fold_flat_sack import OPEN_DEG, PANELS, folded_frame
+    scene = grocery(1001)
+    sack = SackInterior(scene)
+    f = folded_frame(scene, OPEN_DEG)
+    origin = np.asarray(f.poses['bag'][:3])
+    turn = Rotation.from_euler('z', yaw, degrees=True)
+    for name in ('bag', *PANELS):
+        pose = f.poses[name]
+        pose[:3] = origin + turn.apply(pose[:3]-origin)
+        pose[3:] = np.roll((turn * Rotation.from_quat(np.roll(pose[3:], -1))).as_quat(), 1)
+    paper = sack.paper(f)
+    shell = sack.surface(f, paper)
+    floor = shell[len(sack.faces)+len(sack.rim):]
+    for dx, dy in [(-.088, 0.), (.088, 0.), (0., -.070), (0., .070)]:
+        # The egg carton lies entirely below the first hinge.
+        f.poses['eggs'][:3] = origin + turn.apply([dx, dy, .021])
+        assert sack.intersects(paper, f, 'eggs')
+        assert not sack.contains(shell, f, 'eggs')
+    f.poses['eggs'][:3] = origin + [0., 0., .002]
+    assert sack.intersects(floor, f, 'eggs')
+    assert not sack.contains(shell, f, 'eggs')

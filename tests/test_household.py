@@ -51,7 +51,11 @@ def test_scene_seed_geometry_mass_and_no_initial_reward(task):
                 assert all(box_gap(x,y)>=-1e-9 for x in obbs(a) for y in obbs(b)),(a.name,b.name)
     scene=build(task);trace=Trace([frame(scene,i*.1) for i in range(51)],2.,.1,'synthetic_fixture')
     contacts=audit(scene,trace,(row(i) for i in range(51)))
-    assert evaluate(scene,trace,contacts)['score']==0
+    result = evaluate(scene,trace,contacts)
+    assert result['score']==0
+    if task == 'grocery':
+        assert result['grocery_score']['total'] == 0
+        assert not result['intact_retained'] and not result['packed']
     with pytest.raises(ValueError,match='contact evidence'):evaluate(scene,trace)
 
 
@@ -126,11 +130,11 @@ def test_bag_requires_actual_rim_pinch_no_cargo_support_and_duration():
 def test_bag_containment_uses_whole_body_and_open_top():
     scene=build('grocery');f=frame(scene);p=scene.parameters
     f.poses['milk']=[*scene.mapping()['bag'].position[:2],.049,1,0,0,0]
-    assert contained(scene,f,'milk','bag',p['bag_inner_xy_m'],.003,.145)
+    assert contained(scene,f,'milk','bag',p['bag_inner_xy_m'],p['bag_floor_m'],p['bag_rim_m'])
     f.poses['milk'][0]+=.11
-    assert not contained(scene,f,'milk','bag',p['bag_inner_xy_m'],.003,.145)
+    assert not contained(scene,f,'milk','bag',p['bag_inner_xy_m'],p['bag_floor_m'],p['bag_rim_m'])
     f.poses['milk']=[*scene.mapping()['bag'].position[:2],.2,1,0,0,0]
-    assert not contained(scene,f,'milk','bag',p['bag_inner_xy_m'],.003,.145)
+    assert not contained(scene,f,'milk','bag',p['bag_inner_xy_m'],p['bag_floor_m'],p['bag_rim_m'])
 
 
 def test_sweep_requires_brush_then_held_pan_and_final_bin():
@@ -188,21 +192,35 @@ def test_household_export_keeps_collision_and_visible_details(tmp_path,task):
             assert region.size and region.mean()>=12, 'Invisible padding must not count as dirt'
     if task=='grocery':
         assert stage.GetPrimAtPath('/World/eggs/damage').GetAttribute('visibility').Get()=='invisible'
-        assert len(scene.parameters['paper_facets']) == 32
-        for name in scene.parameters['paper_facets']:
-            assert stage.GetPrimAtPath('/World/' + name + '/shape_0').HasAPI(UsdPhysics.CollisionAPI)
-        position,velocity=scene.parameters['paper_solver_iterations']
-        for name in scene.parameters['paper_facets']:
-            prim=stage.GetPrimAtPath('/World/'+name)
-            assert prim.GetAttribute('physxRigidBody:solverPositionIterationCount').Get()==position
-            assert prim.GetAttribute('physxRigidBody:solverVelocityIterationCount').Get()==velocity
-        assert stage.GetPrimAtPath('/World/can').GetAttribute('physxRigidBody:solverPositionIterationCount').Get()==16
-        pairs=scene.parameters['shared_corner_collision_pairs']
-        assert len(pairs)==16
-        for first,second in pairs:
-            assert first.startswith('paper_') and second.startswith('paper_')
-            prim=stage.GetPrimAtPath('/World/'+first)
-            assert '/World/'+second in [str(p) for p in prim.GetRelationship('physics:filteredPairs').GetTargets()]
+        p = scene.parameters
+        assert len(p['paper_facets']) == 8
+        assert len(p['glued_base_walls']) == 4
+        position, velocity = p['paper_solver_iterations']
+        for body in scene.bodies:
+            root = '/World/' + body.name
+            prim = stage.GetPrimAtPath(root)
+            mat = stage.GetPrimAtPath(root + '/Material')
+            impulse = prim.GetAttribute('physxRigidBody:maxContactImpulse')
+            stiffness = mat.GetAttribute('physxMaterial:compliantContactStiffness')
+            damping = mat.GetAttribute('physxMaterial:compliantContactDamping')
+            if body.role == 'paper':
+                assert body.name in p['paper_facets']
+                assert stage.GetPrimAtPath(root+'/shape_0').HasAPI(UsdPhysics.CollisionAPI)
+                assert prim.GetAttribute('physxRigidBody:solverPositionIterationCount').Get() == position
+                assert prim.GetAttribute('physxRigidBody:solverVelocityIterationCount').Get() == velocity
+                assert stiffness.Get() == p['paper_contact_stiffness_N_per_m'] == 0.
+                assert damping.Get() == p['paper_contact_damping_Ns_per_m'] == 0.
+                assert impulse.Get() == pytest.approx(p['paper_max_impulse_Ns'])
+                assert prim.GetAttribute('physxRigidBody:maxDepenetrationVelocity').Get() == .5
+                assert mat.GetAttribute('physics:dynamicFriction').Get() == pytest.approx(.35)
+            else:
+                assert not stiffness or not stiffness.HasAuthoredValueOpinion()
+                assert not damping or not damping.HasAuthoredValueOpinion()
+                if body.name == 'bag':
+                    assert impulse.Get() == pytest.approx(.025)
+                else:
+                    assert not impulse or not impulse.HasAuthoredValueOpinion()
+        assert stage.GetPrimAtPath('/World/can').GetAttribute('physxRigidBody:solverPositionIterationCount').Get() == 16
     if task=='sweep':
         assert stage.GetPrimAtPath('/World/brush/shape_61')
         assert not stage.GetPrimAtPath('/World/brush/shape_62')
@@ -239,9 +257,11 @@ def test_household_full_session_roundtrip_and_no_truth_in_observation(tmp_path,t
     finally:session.close()
     assert json.loads((tmp_path/'score.json').read_text())['score']==0
     assert json.loads((tmp_path/'episode.json').read_text())['recording_completed']
+    hidden = {'object_poses', 'cleaned_cells', 'egg_broken', 'score', 'contact_audit',
+              'grocery_score', 'grocery_evidence', 'packing_progress', 'intact_retained'}
     for response in replies:
-        assert not {'object_poses','cleaned_cells','egg_broken','score','contact_audit'}&set(response)
-        assert not {'object_poses','cleaned_cells','egg_broken','score','contact_audit'}&set(response['state'])
+        assert hidden.isdisjoint(response)
+        assert hidden.isdisjoint(response['state'])
 
 
 def test_initialization_rejects_settled_but_flipped_or_relocated_tools():
@@ -316,50 +336,40 @@ def test_offline_cli_requires_complete_household_contact_record(tmp_path):
 
 @pytest.mark.parametrize('hand,open_mouth,expected',[(True,True,5),(False,True,0),(True,False,0)])
 def test_kraft_bag_top_entry_and_two_layer_pack(hand,open_mouth,expected):
-    import json
-    from pathlib import Path
-    packed=json.loads((Path(__file__).parent/'data'/'grocery_packed_pose.json').read_text())['poses']
-    scene=build('grocery')
-    p=scene.parameters
-    origins={'milk':(-.039,.025,.047),'can':(.039,.025,.031),
-             'apple':(-.039,-.025,.027),'pasta':(.034,-.028,.047),'eggs':(0.,0.,.1105)}
-    # Actual oriented collision envelopes at rest. The carton bridges the milk and pasta.
-    base=np.array(scene.mapping()['bag'].position)
-    placed=frame(scene)
-    for n,xyz in origins.items():placed.poses[n][:3]=(base+xyz).tolist()
-    for n in origins:
-        assert contained(scene,placed,n,'bag',p['bag_inner_xy_m'],p['bag_floor_m'],p['bag_rim_m'])
-    for a,b in itertools.combinations(origins,2):
-        ca=corners(scene.mapping()[a],placed.poses[a]);cb=corners(scene.mapping()[b],placed.poses[b])
-        assert np.any(np.minimum(ca.max(0),cb.max(0))-np.maximum(ca.min(0),cb.min(0))<1e-7)
-    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
-    trace=Trace([],4.,.1,'synthetic_fixture')
-    rows=[]
-    for i in range(71):
-        f=frame(scene,i*.1)
-        name=next(iter(p['rim_edges']))
-        pairs=[('robot:/robot1/link7',name)] if hand and i<34 else []
-        if open_mouth and i>=1:
-            f.poses.update({n:q.copy() for n,q in spread.items()})
-        for j,n in enumerate(p['items']):
-            step=i-(2+j*6)
-            if 0<=step<=4:
-                # The carton enters end-on and is laid flat before lift.
-                q=(.5,-.5,.5,.5) if n=='eggs' else (1,0,0,0)
-                f.poses[n]=[*(base+[0.,0.,[.26,.22,.19,.16,.127][step]]),*q]
-            elif step>=5:f.poses[n]=packed[n].copy()
-        events=[]
-        if i>=34:
-            for n,pose in packed.items():
-                if open_mouth or n in p['items']:f.poses[n]=pose.copy()
-                f.poses[n][2]+=.081
-            held,events=rim_grip(scene,f)
-            pairs+=held
-        trace.frames.append(f);rows.append(row(i,pairs,events))
-    audit_result=audit(scene,trace,rows)
-    assert audit_result['hand_opened'] is (hand and open_mouth)
-    assert len(audit_result['entered_through_open_mouth'])==expected
-    assert evaluate(scene,trace,audit_result)['score']==expected
+    from test_fold_flat_sack import OPEN_DEG, PACKING_MM, PANELS, folded_frame
+    scene = build('grocery', 1001)
+    trace = Trace([], 4., .05, 'synthetic_fixture')
+    spread = folded_frame(scene, OPEN_DEG)
+    floor = np.asarray(spread.poses['bag'][:3]) + [0., 0., scene.parameters['bag_floor_m']]
+    rows = []
+    for tick in range(141):
+        f = deepcopy(spread) if open_mouth and tick else frame(scene)
+        f.t = tick*trace.dt
+        pairs = [('robot:/robot1/link7', 'paper_front')] if hand and tick == 1 else []
+        events = []
+        for j, (name, xyz) in enumerate(PACKING_MM.items()):
+            step = tick - (2 + 12*j)
+            if step < 0:
+                continue
+            point = floor + np.asarray(xyz)/1000
+            if step < 10:
+                point[2] = np.interp(step, [0., 10.], [floor[2]+.20, point[2]])
+            else:
+                pairs.append((name, 'can' if name == 'eggs' else 'bag'))
+            f.poses[name][:3] = point
+        if tick >= 70:
+            for name in ('bag', *PANELS, *PACKING_MM):
+                f.poses[name][2] += .08
+            held, events = rim_grip(scene, f)
+            pairs.extend(held)
+        trace.frames.append(f)
+        rows.append(row(tick, pairs, events))
+    contacts = audit(scene, trace, rows)
+    assert contacts['hand_opened'] is (hand and open_mouth)
+    assert len(contacts['entered_through_open_mouth']) == expected
+    result = evaluate(scene, trace, contacts)
+    assert result['score'] == expected
+    assert result['grocery_score']['total'] == (100. if expected else 0.)
 
 
 def test_spread_fingers_touching_separate_rim_edges_do_not_pinch():

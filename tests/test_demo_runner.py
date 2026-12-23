@@ -9,7 +9,7 @@ import sys
 import time
 
 
-def start_demo(tmp_path, delay, partial_motion=False, curling_mode=None):
+def start_demo(tmp_path, delay, partial_motion=False, curling_mode=None, task='test'):
     scripts = tmp_path / 'scripts'
     scripts.mkdir()
     shutil.copy2(Path(__file__).parents[1] / 'scripts/run_demo.py', scripts / 'run_demo.py')
@@ -26,14 +26,17 @@ request=json.loads(sys.stdin.readline());assert request['op']=='submit'
 print(json.dumps({'state':{'status':'submitted'}}),flush=True)
 (out/'terminal_reply_sent').touch()
 time.sleep(DELAY)
-(out/'score.json').write_text(json.dumps({'score':1,'unit':'items','success':True}))
+score={'score':1,'unit':'items','success':True}
+if sys.argv[sys.argv.index('--task')+1]=='grocery':
+    score.update(unit='intact_lifted_items', success=False, grocery_score={'total':28.0}, intact_retained=['can'])
+(out/'score.json').write_text(json.dumps(score))
 (out/'run_audit.json').write_text(json.dumps({'passed':True}))
 '''.replace('DELAY', repr(delay)).replace('PARTIAL', repr(partial_motion)))
     config = tmp_path / 'demo.json'
     requests = [{'op': 'act'}, {'op': 'wait', 'physics_steps': 1}] if partial_motion else []
-    config.write_text(json.dumps({'task': 'curling' if curling_mode else 'test', 'seed': 0, 'budget': 3,
+    config.write_text(json.dumps({'task': 'curling' if curling_mode else task, 'seed': 0, 'budget': 3,
                                  **({'curling_stroke_mode':curling_mode} if curling_mode else {}),
-                                 'require_success': True, 'minimum_score': 1,
+                                 'require_success': task!='grocery', 'minimum_score': 1,
                                  'requests': requests + [{'op': 'submit', 'reason': 'done'}]}))
     output = tmp_path / 'episode'
     process = subprocess.Popen([sys.executable, str(scripts / 'run_demo.py'),
@@ -55,6 +58,15 @@ def test_demo_collects_evidence_after_terminal_reply(tmp_path):
     assert process.returncode == 0, (stdout, stderr)
     result = json.loads(output.with_suffix('.demo_result.json').read_text())
     assert result['passed'] and result['task_success'] and result['exit_code'] == 0
+
+
+def test_grocery_demo_distinguishes_a_lifted_item_from_points_and_full_success(tmp_path):
+    process, output = start_demo(tmp_path, 0, task='grocery')
+    process.communicate(timeout=10)
+    result = json.loads(output.with_suffix('.demo_result.json').read_text())
+    assert process.returncode == 0 and result['passed'] and not result['task_success']
+    assert result['score'] == 1 and result['unit'] == 'intact_lifted_items'
+    assert result['points_out_of_100'] == 28 and result['intact_retained'] == ['can']
 
 
 def test_demo_reports_motion_interrupted_after_it_started(tmp_path):

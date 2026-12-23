@@ -90,6 +90,32 @@ def play(robot, row, dialogue, root, exchange, log):
     return dict(calls=step+recalls, interactions=step, recalls=recalls, termination=packet['state']['status'])
 
 
+def _score_started(native):
+    """Score a new native capture before its final manifest and inventory exist."""
+    from scripts.score_p1 import score_episode
+
+    plan = p1.verified_plan()
+    draft = json.loads((native.parent / 'protocol_manifest.json').read_bytes())
+    task = draft['task_config']['task']
+    if (draft['status'] != 'started' or draft['condition'] != 'P1' or draft['protocol'] != p1.ID
+            or draft['protocol_sha256'] != p1.PROTOCOL_SHA or draft['scorer_sha256'] != p1.SCORER_SHA
+            or draft['assets_sha256'] != p1.digest(p1.DIRECTORY / 'assets.json')
+            or draft['task_config'] != plan[task]):
+        raise ValueError('Mismatched P1 settlement manifest')
+    # The same native audit, frozen scene, clock and trace checks as public scoring.
+    return score_episode(native, {task: plan[task]})
+
+
+def _settle(native):
+    code = ("import json, sys\n"
+            "from pathlib import Path\n"
+            "from scripts.run_p1 import _score_started\n"
+            "card = _score_started(Path(sys.argv[1]))\n"
+            "print(json.dumps(card, allow_nan=False, default=lambda v: v.item()))")
+    return json.loads(subprocess.check_output(
+        [sys.executable, '-c', code, str(native.resolve())], cwd=ROOT))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task', required=True, choices=list(p1.NAMES))
@@ -146,9 +172,7 @@ def main():
         finally:
             robot.close()
         # Score in a separate process after the policy and simulator have stopped.
-        report = json.loads(subprocess.check_output([
-            sys.executable, str(ROOT/'scripts/score_p1.py'), str(native)]))
-        card = report['tasks'][0]
+        card = _settle(native)
         calls = [json.loads(line) for line in (run/'calls.jsonl').read_text().splitlines()]
         with (native/'events.jsonl').open() as stream:
             events = [e for e in map(json.loads, stream) if e['event']=='api_clock']

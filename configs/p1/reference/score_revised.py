@@ -34,7 +34,7 @@ MEASUREMENTS = {
     4: (29, ((12, True), (6, True), RATIO)),
     5: (35, ((12, True), (12, True), FLAG)),
     6: (41, (RATIO, (3, True), FLAG)),
-    7: (47, ((5, True), (5, True), FLAG)),
+    7: (47, ((5, True), (10, False), (2, True))),
     8: (53, ((12, True), (12, True), FLAG)),
     9: (59, (UNBOUNDED, RATIO, RATIO, FLAG)),
     10: (65, (RATIO, FLAG, RATIO, FLAG)),
@@ -112,9 +112,10 @@ def score_observations(task, values):
             clean, restored, prep = values
             score = max(5 * prep, 60 * clean + 40 * restored / 3)
         case 7:
-            packed, lifted, prep = values
-            require(packed + lifted <= 5, "Count each grocery item at its highest stage only")
-            score = max(5 * prep, 12 * packed + 20 * lifted)
+            entered, retention_and_lift, opening = values
+            require(not entered or opening == 2, "Entry requires a verified opening")
+            require(retention_and_lift <= 2 * entered, "Retention and lift exceed the entered load")
+            score = 5 * int(opening) + 6 * (int(entered) + Decimal(str(retention_and_lift)))
         case 8:
             pan_only, in_bin, prep = values
             require(pan_only + in_bin <= 12, "Count each particle at its highest stage only")
@@ -169,6 +170,9 @@ def score_workbook(path):
     try:
         sheet = workbook["Inputs"]
         require(sheet["A62"].value == "Platform braced", "Use the P1 workbook with the platform bracing field")
+        require([sheet[f"A{i}"].value for i in range(47, 50)] ==
+                ["Intact items entered (E)", "Retention and lift (R)", "Opening stage (S)"],
+                "Use the workbook for the folded grocery bag")
         results = []
         for task, (start, bounds) in MEASUREMENTS.items():
             values = [sheet.cell(row, 2).value for row in range(start, start + len(bounds))]

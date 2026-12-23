@@ -4,8 +4,8 @@ import numpy as np
 
 from .curling_rules import PER_PUCK_VERSION, PUSH_DISTANCE_VERSION, push_distance_score
 from .geometry import corners
+from .grocery_rules import VERSION as GROCERY_VERSION, score as grocery_score
 from .evaluation import domino_tilted
-from .kraft_bag import mouth, opening_depth
 
 from .tradeoff_peaks import VERSION, PEAK_VERSION, RUBRICS, apply_peak, decision_peak, rescale_open_tasks
 
@@ -21,6 +21,8 @@ def fraction(value):
 def score_v1(scene, trace, result, contacts, card):
     """Combine measured milestones and legal outcomes from the same audited episode."""
     task, p = scene.task, scene.parameters
+    if task == 'grocery':
+        raise ValueError('The folded grocery task requires its own scoring protocol')
     start, end = trace.frames[0], trace.frames[-1]
     early = card['process_credit']['points']
     stages = []
@@ -78,17 +80,6 @@ def score_v1(scene, trace, result, contacts, card):
         add('cleaned', 38, result['clean_fraction'], .97)
         add('restored', 24, len(result['restored']), n)
         add('legal_clean_and_reset', 18, raw if legal else 0, .97)
-        full = bool(card['complete'])
-    elif task == 'grocery':
-        n = len(p['items'])
-        initial = opening_depth(mouth(scene, start), p['bag_inner_xy_m'][0])
-        gap = p['minimum_open_gap_m'] - initial
-        opened = contacts['hand_opened']
-        opening = (contacts['maximum_finger_contact_gap_m'] - initial) / gap if gap > 0 else 0.
-        add('opening_gain', 12, 1. if opened else opening)
-        add('hand_opened', 10, opened)
-        add('intact_entries', 32, len(c['intact_entered']), n)
-        add('legal_lifted_goods', 38, len(c['intact_lifted']) if legal else 0, n)
         full = bool(card['complete'])
     elif task == 'sweep':
         n = len(p['debris'])
@@ -205,7 +196,20 @@ def score_v1(scene, trace, result, contacts, card):
                 version=LEGACY_VERSION, total=round(observed+completion, 2), maximum=100, stages=stages,
                 completion_credit=completion)
 
+
+def verified_grocery_score(scene, result, version=None):
+    """Recompute the folded-bag card before using it in either report."""
+    if scene.parameters.get('score_protocol') != GROCERY_VERSION or version not in (None, GROCERY_VERSION):
+        raise ValueError('Scoring version differs from the folded grocery task')
+    normalized = grocery_score(result.get('grocery_evidence'))
+    if normalized != result.get('grocery_score'):
+        raise ValueError('Folded grocery score disagrees with its measurements')
+    return normalized
+
+
 def score_100(scene, trace, result, contacts, card, *, rows=None, version=None):
+    if scene.task == 'grocery':
+        return verified_grocery_score(scene, result, version)
     revised = scene.task == 'curling' and 'eligible_pucks' in result
     if version is None:
         version = PUSH_DISTANCE_VERSION if scene.task == 'curling' else VERSION

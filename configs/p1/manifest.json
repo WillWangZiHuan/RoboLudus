@@ -82,12 +82,12 @@
     "task": "grocery",
     "mode": "paused",
     "seed": 1001,
-    "layout_sha256": "d575c02f95fe0ffa5c9fcfaeb0242e1a0cc72ce17a26246426906dd93b68a223",
+    "layout_sha256": "21dd7653c9d8a846398cd4188770337bfa1a34f740296da584a8d72f07f0fb4e",
     "deadline_steps": null,
     "render_mode": "on_demand",
     "budget": 100,
-    "scene_sha256": "9e04c1e3b28af93bde23065ffe2eaf1c7658e5c09adfac037cdff3ea7721bef1",
-    "public_task_sha256": "62c838e234d2d6f1d63de3176e5a9cd0b8dcc653dc4e1914ac1e506970055c92",
+    "scene_sha256": "8fb3b06568a0c865d60b47a792ef06503a30afef6fbab0f1d073ff7e7cdfe98b",
+    "public_task_sha256": "5d69999deeefc0a41a23d5969a663f5210650e62a7c2593bfb0740b17d58fabe",
     "instructions_sha256": "f9f25688622a454690fc1c26e9db54272d422715af2f1d82a6b0bb747fd9841f"
   },
   {

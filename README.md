@@ -21,6 +21,14 @@ python scripts/score_p1.py --inputs examples/p1_scores.json
 
 The scoring example gives **626.88 / 2,000** with a mean of **31.34**. Use `python -m pytest -q` for the test suite. Export all scenes with `python scripts/build_scenes.py --p1 --output outputs/p1`.
 
+## Grocery packing
+
+[Watch the robot unfold the bag, pack a can and lift it](media/grocery/demo.mp4). The paper gussets open under finger contact and hold their shape after release. The five items share a compact base, so their order and orientation matter. Protect the eggs as you build the load.
+
+Opening earns up to 10 points. Each intact item earns 6 points for entering through the mouth, up to 6 for staying inside after release and up to 6 for rising with the bag. A lower lift or a carton sticking out can still earn credit. See the [scoring rules](PROTOCOL.md#grocery-packing).
+
+After installing the native runtime, replay the [fixed robot commands](examples/demos/grocery.json) with `python scripts/run_demo.py --script examples/demos/grocery.json --output runs/grocery-demo`. The demo reports `points_out_of_100` alongside the final count of intact items lifted. It uses no model calls.
+
 ## Run an episode
 
 Use a separate Python 3.11 environment on Linux x86-64 with an NVIDIA GPU, CUDA 12.8, Vulkan, FFmpeg, CMake and a C++ compiler. The installer fetches the pinned runtime and assets. Review the [licenses](THIRD_PARTY_NOTICES.md) and accept the Isaac Sim license before enabling it.

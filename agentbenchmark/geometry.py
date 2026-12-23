@@ -24,7 +24,7 @@ def rotation(q):
 @dataclass
 class Part:
     kind: str
-    size: tuple  # box xyz; sphere (radius,); cylinder (radius, height), local Z axis
+    size: tuple  # box xyz; sphere r; cylinder r,h; triangular prism base,altitude,thickness
     center: tuple = (0., 0., 0.)
     q: tuple = (1., 0., 0., 0.)
 
@@ -39,6 +39,11 @@ class Part:
         if self.kind == 'box' and len(s) == 3:
             m = float(np.prod(s) * density)
             diag = m / 12 * (np.sum(s*s) - s*s)
+        elif self.kind == 'triangular_prism' and len(s) == 3:
+            # Uniform isosceles cross-section. The local origin is the centroid.
+            m = float(np.prod(s) * density / 2)
+            variance = s*s / (24., 18., 12.)
+            diag = m * (variance.sum() - variance)
         elif self.kind == 'sphere' and len(s) == 1:
             r, = s
             m = float(4 / 3 * np.pi * r**3 * density)
@@ -54,8 +59,16 @@ class Part:
 
     def half(self):
         if self.kind == 'box': return np.array(self.size)/2
+        if self.kind == 'triangular_prism':
+            return np.asarray(self.size) * (.5, 2/3, .5)
         if self.kind == 'sphere': return np.repeat(self.size[0], 3)
         return np.array([self.size[0], self.size[0], self.size[1]/2])
+
+    def prism_vertices(self):
+        """Two CCW triangles perpendicular to local z, centred at the centre of mass."""
+        w, h, t = self.size
+        return np.array([(x, y, z) for z in (-t/2, t/2)
+                         for x, y in ((-w/2, -h/3), (w/2, -h/3), (0., 2*h/3))])
 
 
 @dataclass
@@ -128,11 +141,13 @@ def obbs(body, pose=None):
 
 
 SIGNS = np.array(list(itertools.product((-1, 1), repeat=3)))
+PRISM_FACES = ((2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5))
 
 
 def corners(body, pose=None):
     # Sphere/cylinder use enclosing boxes: conservative, never exact collision tests.
-    return np.concatenate([SIGNS*h@R.T+c for c, R, h in obbs(body, pose)])
+    return np.concatenate([(p.prism_vertices() if p.kind == 'triangular_prism' else SIGNS*h) @ R.T + c
+                           for p, (c, R, h) in zip(body.parts, obbs(body, pose))])
 
 
 def xy_distance(body, pose, center):

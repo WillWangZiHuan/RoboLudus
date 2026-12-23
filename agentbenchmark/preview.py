@@ -21,6 +21,10 @@ def render(scene, target, title=None):
                 from .geometry import SIGNS
                 v = SIGNS*np.asarray(p.size)/2
                 faces = [[v[i] for i in ids] for ids in [(0,1,3,2),(4,5,7,6),(0,1,5,4),(2,3,7,6),(0,2,6,4),(1,3,7,5)]]
+            elif p.kind == 'triangular_prism':
+                from .geometry import PRISM_FACES
+                v = p.prism_vertices()
+                faces = [v[list(f)] for f in PRISM_FACES]
             elif p.kind == 'sphere':
                 faces=[]; r=p.size[0]
                 for u in np.linspace(0,2*np.pi,17)[:-1]:

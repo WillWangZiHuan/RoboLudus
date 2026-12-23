@@ -73,12 +73,13 @@ def wipe(seed):
 
 
 def grocery(seed):
-    rng=np.random.default_rng(seed)
-    from .kraft_bag import build_sack
-    paper,joints,dimensions=build_sack()
-    # The egg carton needs an unobstructed lateral grip on both long faces.
-    # The right supply position clears the loaded sack throughout the seed jitter.
-    supply=[(-.22,-.12),(-.25,-.24),(-.18,-.38),(-.29,-.37),(.190,-.210)]
+    from . import folding_sack
+    rng = np.random.default_rng(seed)
+    paper, joints, dimensions = folding_sack.build_sack()
+    # Clearance for a lateral approach with either gripper under position jitter.
+    supply=[(-.22,-.12),(-.25,-.24),(-.195,-.38),(-.30,-.37),(.228,-.210)]
+    model = ('Handle-free kraft sack with a reinforced bottom. Two precreased end gussets '
+             'and the weight of the broad faces hold the folded and unfolded shapes. Free glued base.')
     supply=[(x+rng.uniform(-.008,.008),y+rng.uniform(-.008,.008)) for x,y in supply]
     bodies=[table(),*paper,
         box('milk',(.044,.044,.090),(*supply[0],.046),density=950,color=(.84,.87,.82),role='grocery'),
@@ -90,14 +91,13 @@ def grocery(seed):
              (*supply[3],.026),density=650,color=(.58,.12,.07),role='grocery'),
         box('eggs',(.112,.074,.037),(*supply[4],.0195),density=180,color=(.36,.28,.16),role='fragile')]
     return Scene('grocery',NAMES['grocery'],bodies,{
-        'seed':seed,'layout_version':'gusseted-kraft-sack-v4','items':['milk','can','pasta','apple','eggs'],
+        'seed':seed,'layout_version':folding_sack.VERSION,'items':['milk','can','pasta','apple','eggs'],
         **dimensions,
         'paper_solver_iterations':[255,64],
         'physics_substeps_per_control_tick':4,
-        'opening_protocol':'finger-crosses-closed-rim-threshold-v1',
         'lift_height_m':.070,'lift_hold_s':1.,'maximum_tilt_degrees':20.,
         'egg_crush_force_N':1.2,'egg_crush_duration_s':.12,'egg_impact_Ns':.12,
-        'physical_model':'handle-free SOS kraft sack with a glued bottom and hinged, load-bearing paper facets. Side gussets, diagonal creases and rim deform under contact.',
+        'physical_model':model,
         'threshold_status':'development damage thresholds, not calibrated real egg strength'},joints)
 
 

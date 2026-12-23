@@ -66,6 +66,9 @@ def main():
                 score=json.loads((output/'score.json').read_text())
                 audit=json.loads((output/'run_audit.json').read_text())
                 result['score']=score.get('score');result['unit']=score.get('unit')
+                if config['task']=='grocery':
+                    result['points_out_of_100']=score['grocery_score']['total']
+                    result['intact_retained']=score['intact_retained']
                 result['task_success']=score.get('success')
                 result['passed']=bool(audit['passed'] and 'rejected_action' not in result
                     and score.get('score',0)>=config.get('minimum_score',0)

@@ -44,6 +44,7 @@ class HouseholdState:
             self.brush_pushes=BrushPushes(scene,dt)
         self.handle_contacts=set();self.wall_contacts=set();self.rim_contact_points={}
         self.contact_below_rim={}
+        self.edge_loads = {}
         self.entered=set()
         self.ever_entered=set()
         self.above_mouth=set()
@@ -57,21 +58,122 @@ class HouseholdState:
         self.ever_opened_by_hand=False
         self.previous_gap=None
         self.maximum_hand_gap=0.
+        self.finger_motion_start = None
+        self.fold_peak = None
+        self.last_item_contact = {}
+        self.picked_up = set()
+        self.item_lift_seconds = {}
+        self.load_since = {}
+        self.lift_since = None
+        self.grip_panels = {}
+        self.packing = None
+        if scene.task == 'grocery':
+            from .grocery_progress import PackingProgress
+            from .grocery_rules import VERSION
+            if scene.parameters.get('score_protocol') != VERSION:
+                raise ValueError('Unknown grocery score version')
+            self.packing = PackingProgress(scene,self.sack_interior,dt)
+
+    @staticmethod
+    def _fold_contact(events):
+        """Resolve a nearly coincident finger and sheet in the solver's contact manifold."""
+        for event in events:
+            if event.get('actual_contact') or event['event'] == 'lost':
+                continue
+            names = [actor(n) for n in event['actors']]
+            for sheet, finger in (names, names[::-1]):
+                if (sheet.startswith('paper_') and finger.startswith('robot:')
+                        and finger.endswith(('/link7', '/link8'))
+                        and any(0. < pt.get('separation_m', math.inf) <= .00001
+                                for pt in event.get('points', ()))):
+                    return True
+        return False
+
+    def _track_fold(self, gap, hand, decision, events=()):
+        """A precreased panel can finish a finger-initiated opening after release."""
+        p = self.scene.parameters
+        threshold = p['minimum_open_gap_m']
+        previous = self.previous_gap
+        if gap < threshold:
+            self.opened_by_hand = False
+            self.crossing_mouth.clear()
+        if not decision or previous is None or previous >= threshold:
+            self.finger_motion_start = None
+            return
+        # A contact on an already open bag cannot start a new passage. Allow
+        # a brief coast only after a measured outward stroke while touching.
+        # PhysX can separate the fingertip by a few micrometres on the
+        # very step it accelerates a near-flat fold. Require simultaneous
+        # outward motion, never proximity alone or an already open rim.
+        active = hand or (gap - previous > max(.00003, .03 * self.dt)
+                          and self._fold_contact(events))
+        if active and gap > previous + .000003:
+            self.finger_motion_start = self.count
+            self.fold_peak = gap
+        if self.finger_motion_start is not None:
+            age = (self.count - self.finger_motion_start) * self.dt
+            self.fold_peak = max(self.fold_peak, gap)
+            if age > p['opening_coast_s'] + 1e-9 or gap < self.fold_peak - .0001:
+                self.finger_motion_start = None
+        if gap >= threshold and (hand or self.finger_motion_start is not None):
+            self.opened_by_hand = self.ever_opened_by_hand = True
+            self.finger_motion_start = None
+
+    def _track_lift(self, frame, eligible):
+        """Bridge short contact jitter only between confirmed pinches.
+
+        An item may join or leave the load during a lift. Each item needs
+        its own continuous interval of complete containment.
+        """
+        self.lift_run = 0.
+        self.lifted_items = set()
+        if not eligible:
+            self.lift_since = None
+            self.load_since.clear()
+            return
+        pinched = self.last_grasp.get('bag') == self.count
+        if self.lift_since is None:
+            if not pinched:
+                return
+            self.lift_since = self.count
+        surface = self.sack_interior.surface(frame) if self.entered else None
+        present = {n for n in self.entered if self.sack_interior.contains(surface, frame, n)}
+        for name in self.load_since.keys() - present:
+            del self.load_since[name]
+        if not pinched:
+            return
+        self.lift_run = (self.count + 1 - self.lift_since) * self.dt
+        self.longest_lift = max(self.longest_lift, self.lift_run)
+        for name in present:
+            start = self.load_since.setdefault(name, self.count)
+            duration = (self.count + 1 - start) * self.dt
+            self.item_lift_seconds[name] = max(self.item_lift_seconds.get(name, 0.), duration)
+            if duration >= self.scene.parameters['lift_hold_s'] - 1e-9:
+                self.lifted_items.add(name)
+
+    def _track_cargo(self, frame, pairs, decision):
+        for name in self.scene.parameters['items']:
+            neighbors = {actor for pair in pairs if name in pair for actor in pair}
+            fingers = {actor for actor in neighbors if actor.startswith('robot:')}
+            if fingers:
+                self.last_item_contact[name] = self.count
+                if decision and opposing_fingers(fingers) and 'table' not in neighbors:
+                    if corners(self.sack_interior.bodies[name], frame.poses[name])[:, 2].min() > .001:
+                        self.picked_up.add(name)
 
     def _track_sack_entry(self,frame,rim,decision):
         """Credit a continuous passage through the open rim, with no wall penetration."""
         p=self.scene.parameters
-        native_paper=p.get('entry_protocol')=='native-paper-center-through-mouth-v2'
         previous=self.previous_entry_frame
         self.previous_entry_frame=frame
-        low,high=rim[:,2].min(),rim[:,2].max()
+        high=rim[:,2].max()
         surface=None
         sack=self.sack_interior
-        if native_paper and self.entered:
+        if self.entered:
             paper=sack.paper(frame)
             surface=sack.surface(frame,paper)
         for name in p['items']:
-            if native_paper and name in self.entered:
+            if name in self.entered:
                 if not sack.fully_outside(surface,paper,frame,name):
                     continue
                 self.entered.remove(name)
@@ -95,19 +197,35 @@ class HouseholdState:
             if surface is None:
                 paper=sack.paper(frame)
                 surface=sack.surface(frame,paper)
-                if not native_paper:paper=surface[:len(sack.faces)]
             lid=surface[len(sack.faces):len(sack.faces)+len(sack.rim)]
             if not decision or sack.intersects(paper,frame,name):
                 del self.crossing_mouth[name]
                 continue
-            if native_paper and not self.crossing_mouth[name] and previous is not None:
+            if not self.crossing_mouth[name] and previous is not None:
                 self.crossing_mouth[name]=sack.mouth_crossed(previous,frame,name,lid)
-            if pts[:,2].max()<low:
-                if self.crossing_mouth.pop(name) and sack.contains(surface,frame,name):
-                    self.entered.add(name)
-                    self.ever_entered.add(name)
-            elif not native_paper and sack.intersects(lid,frame,name):
-                self.crossing_mouth[name]=True
+            # The inward tips are lower than the middle of the mouth.
+            # Test the local cap, not the height of a distant corner.
+            if self.crossing_mouth[name] and sack.contains(surface,frame,name):
+                del self.crossing_mouth[name]
+                self.entered.add(name)
+                self.ever_entered.add(name)
+
+    def _offset_pinch(self):
+        """A pad can load its top corner while its mate loads a lower corner."""
+        for (left, sheet, _), a in self.edge_loads.items():
+            if not left.endswith('/link7'):
+                continue
+            for (right, other, _), b in self.edge_loads.items():
+                if sheet != other or right != left[:-1]+'8':
+                    continue
+                for x, u, near in a:
+                    for y, v, opposite_near in b:
+                        # At least one loaded point is on the rim. Both fingers
+                        # press the same sheet in opposing directions within a pad span.
+                        if ((near or opposite_near) and u @ v <= -.95
+                                and np.linalg.norm(x - y) <= .022):
+                            return True
+        return False
 
     def _clear_of_cargo(self, frame, rim):
         """The side of a rim-gripping fingertip may brush empty paper above the load."""
@@ -146,33 +264,60 @@ class HouseholdState:
         for event in row.get('events',[]):
             names=[actor(n) for n in event['actors']]
             paper=next((i for i,n in enumerate(names) if n=='bag' or n.startswith('paper_')),None)
-            if paper is None:continue
+            if paper is None or self.sack_interior is None:continue
             name=names[paper];finger=names[1-paper]
             if not finger.startswith('robot:'):continue
             collider=event['colliders'][paper];key=(finger,collider,event['colliders'][1-paper])
             self.handle_contacts.discard(key);self.wall_contacts.discard(key)
             self.rim_contact_points.pop(key,None)
             self.contact_below_rim.pop(key,None)
+            self.edge_loads.pop(key, None)
+            self.grip_panels.pop(key,None)
             if event['event']=='lost' or not event.get('actual_contact'):continue
-            if 'rim_edges' in self.scene.parameters:
-                edge=self.sack_interior.grip_edges.get(name)
-                is_grip=False
-                positions=np.asarray([point['position_world'] for point in event.get('points',[])],dtype=float).reshape(-1,3)
-                pts=local(frame,name,positions-(0.,0.,.765))
-                near=np.zeros(len(pts),dtype=bool)
-                if edge is not None and len(pts):
-                    closest=edge[0]
-                    if len(edge)==2:
-                        ab=edge[1]-edge[0]
-                        closest=edge[0]+np.clip((pts-edge[0])@ab/(ab@ab),0,1)[:,None]*ab
-                    near=np.linalg.norm(pts-closest,axis=1)<=.018
-                    is_grip=bool(near.any())
-                    if is_grip:self.rim_contact_points[key]=positions[near]
-                if not len(pts) or not finger.endswith(('/link7','/link8')) or not near.all():
-                    self.contact_below_rim[key]=(name,pts[~near])
-            else:
-                is_grip='/bag/shape_' in collider and int(collider.rsplit('_',1)[1])>=5
+            edge=self.sack_interior.grip_edges.get(name)
+            is_grip=False
+            points = event.get('points',[])
+            # A manifold may also contain speculative, unloaded points.
+            points = [pt for pt in points if pt.get('separation_m',0.) <= 0.
+                      or any(pt.get('impulse_Ns',()))]
+            self.grip_panels[key] = name
+            positions=np.asarray([point['position_world'] for point in points],dtype=float).reshape(-1,3)
+            pts=local(frame,name,positions-(0.,0.,.765))
+            near=np.zeros(len(pts),dtype=bool)
+            if edge is not None and len(pts):
+                closest=edge[0]
+                if len(edge)==2:
+                    ab=edge[1]-edge[0]
+                    closest=edge[0]+np.clip((pts-edge[0])@ab/(ab@ab),0,1)[:,None]*ab
+                depths = np.linalg.norm(pts-closest, axis=1)
+                near = depths <= .018
+                is_grip=bool(near.any())
+                if is_grip:self.rim_contact_points[key]=positions[near]
+                # Use measured force on both pads, never predicted manifold
+                # points. Keep deeper contacts for the cargo clearance check.
+                if finger.endswith(('/link7', '/link8')):
+                    loads = []
+                    for point, xyz, depth, on_rim in zip(points, pts, depths, near):
+                        impulse = np.asarray(point.get('impulse_Ns', ()), dtype=float)
+                        if depth > .025 or impulse.shape != (3,):
+                            continue
+                        magnitude = np.linalg.norm(impulse)
+                        if magnitude > 0:
+                            force = impulse if paper == 0 else -impulse
+                            loads.append((xyz, force / magnitude, on_rim))
+                    if loads:
+                        self.edge_loads[key] = loads
+            if not len(pts) or not finger.endswith(('/link7','/link8')) or not near.all():
+                self.contact_below_rim[key]=(name,pts[~near])
             (self.handle_contacts if is_grip else self.wall_contacts).add(key)
+        for key, panel in list(self.grip_panels.items()):
+            if not touching(key[0], panel):
+                del self.grip_panels[key]
+                self.handle_contacts.discard(key)
+                self.wall_contacts.discard(key)
+                self.rim_contact_points.pop(key, None)
+                self.contact_below_rim.pop(key, None)
+                self.edge_loads.pop(key, None)
         for name in ('cloth','brush','dustpan','bag'):
             fingers={n for pair in pairs if name in pair for n in pair if n.startswith('robot:')}
             if name=='bag':fingers={key[0] for key in self.handle_contacts}
@@ -181,7 +326,10 @@ class HouseholdState:
                 pinch=any(np.min(np.linalg.norm(a[:,None,:]-b[None,:,:],axis=-1))<=.012
                           for (left,*_),a in self.rim_contact_points.items() if left.endswith('/link7')
                           for (right,*_),b in self.rim_contact_points.items() if right==left[:-1]+'8')
-                if not pinch:continue
+                if not pinch:
+                    if self._offset_pinch():
+                        self.last_grasp[name] = self.count
+                    continue
             if opposing_fingers(fingers):self.last_grasp[name]=self.count
         def held(name):return (self.count-self.last_grasp.get(name,-100000))*self.dt<=.04+1e-9
         p=self.scene.parameters
@@ -217,44 +365,23 @@ class HouseholdState:
             bottom=corners(self.scene.mapping()['bag'],bagpose)[:,2].min()
             lifted=bottom>=p['lift_height_m'] and R[2,2]>=math.cos(math.radians(p['maximum_tilt_degrees'])) and held('bag')
             no_hands=not any(n.startswith('robot:') and other in p['items'] for pair in pairs for n,other in (pair,pair[::-1]))
-            if 'rim_nodes' in p:
-                from .kraft_bag import mouth,opening_depth
-                rim=mouth(self.scene,frame)
-                gap=opening_depth(rim,p["bag_inner_xy_m"][0])
-                hand=any(n.startswith('robot:') and n.endswith(('/link7','/link8'))
-                         and other.startswith('paper_') for pair in pairs for n,other in (pair,pair[::-1]))
-                if decision and hand:self.maximum_hand_gap=max(self.maximum_hand_gap,gap)
-                minimum_gap=p['minimum_open_gap_m']
-                if gap<minimum_gap:
-                    self.opened_by_hand=False
-                elif decision and hand and self.previous_gap is not None:
-                    if p.get('opening_protocol')=='finger-crosses-closed-rim-threshold-v1':
-                        opened=self.previous_gap<minimum_gap
-                    else:
-                        opened=gap>self.previous_gap+.000003
-                    if opened:
-                        self.opened_by_hand=True
-                        self.ever_opened_by_hand=True
-                self.previous_gap=gap
-                self._track_sack_entry(frame,rim,decision)
-                if p.get('lift_contact_protocol')=='pinched-rim-clear-of-cargo-v2':
-                    if lifted and no_hands:no_hands=self._clear_of_cargo(frame,rim)
-                else:
-                    no_hands=no_hands and not self.wall_contacts
+            from .kraft_bag import mouth,opening_depth
+            rim=mouth(self.scene,frame)
+            gap=opening_depth(rim,p["bag_inner_xy_m"][0])
+            hand=any(n.startswith('robot:') and n.endswith(('/link7','/link8'))
+                     and other.startswith('paper_') for pair in pairs for n,other in (pair,pair[::-1]))
+            if decision and hand:self.maximum_hand_gap=max(self.maximum_hand_gap,gap)
+            self._track_fold(gap, hand, decision, row.get('events', ()))
+            self.previous_gap=gap
+            self._track_sack_entry(frame,rim,decision)
             if lifted and no_hands:
-                if self.sack_interior is None:
-                    current={n for n in p['items'] if contained(self.scene,frame,n,'bag',p['bag_inner_xy_m'],p['bag_floor_m'],p['bag_rim_m'])}
-                else:
-                    candidates=self.entered if not self.lift_run else self.entered & self.lifted_items
-                    current=set()
-                    if candidates:
-                        surface=self.sack_interior.surface(frame)
-                        current={n for n in candidates if self.sack_interior.contains(surface,frame,n)}
-                self.lift_run+=self.dt
-                if self.lift_run<=self.dt+1e-9:self.lifted_items=current
-                else:self.lifted_items &= current
-                self.longest_lift=max(self.longest_lift,self.lift_run)
-            else:self.lift_run=0.;self.lifted_items=set()
+                no_hands=self._clear_of_cargo(frame,rim)
+            self._track_lift(frame, lifted and no_hands)
+            clear = no_hands and self.last_grasp.get('bag') == self.count
+            if clear and not lifted:
+                clear = self._clear_of_cargo(frame,rim)
+            self.packing.step(frame,self,pairs,rim,gap,bottom,R[2,2],clear,decision)
+            self._track_cargo(frame, pairs, decision)
         elif self.scene.task=='sweep':
             for pair in pairs:
                 for a,b in (pair,pair[::-1]):
@@ -292,10 +419,16 @@ class HouseholdState:
                if self.brush_pushes is not None and self.brush_pushes.pan_load is not None else {}),
             **({'entered_through_open_mouth':sorted(self.entered),'maximum_finger_contact_gap_m':self.maximum_hand_gap,
                 'ever_entered_through_open_mouth':sorted(self.ever_entered),'hand_opened':self.ever_opened_by_hand,
-                'entry_protocol':p.get('entry_protocol','welded-paper-overlap-v1')}
+                'entry_protocol':p['entry_protocol']}
                if 'rim_nodes' in self.scene.parameters else {}),
             'egg_broken':self.egg_broken,'final_lift_seconds':self.lift_run,
             'longest_lift_seconds':self.longest_lift,'lifted_items':sorted(self.lifted_items),
+            **({'picked_up_items': sorted(self.picked_up),
+                'item_lift_seconds': dict(sorted(self.item_lift_seconds.items())),
+                'released_items': sorted(n for n in p['items'] if
+                    (self.count-1-self.last_item_contact.get(n,-1))*self.dt > 1.)}
+               if self.packing is not None else {}),
+            **({'packing_progress':self.packing.report()} if self.packing is not None else {}),
             'contact_pair_ticks':{'|'.join(k):v for k,v in sorted(self.touches.items())},
             'rule_status':'development; contact/material thresholds require calibration'}
 
@@ -475,6 +608,24 @@ def evaluate(scene,trace,contacts):
                and stable_relative(trace,n,'bag')]
         result={'score':len(items) if lift else 0,'unit':'intact_lifted_items','packed':items if lift else [],
                 'egg_broken':contacts['egg_broken'],'lift_verified':lift,'success':lift and len(items)==len(p['items'])}
+        # A previous crossing may survive while the parcel straddles the
+        # mouth. Confirm the whole object is still inside, with hands off.
+        from .kraft_bag import SackInterior
+        sack = SackInterior(scene)
+        retained = set(contacts['entered_through_open_mouth']) & set(contacts['released_items'])
+        if contacts['egg_broken']:
+            retained.discard('eggs')
+        retained = {n for n in retained if stable_relative(trace, n, 'bag')}
+        for f in tail:
+            if not retained:
+                break
+            surface = sack.surface(f)
+            retained = {n for n in retained if sack.contains(surface, f, n)}
+        result['intact_retained'] = sorted(retained)
+        from .grocery_progress import evidence
+        from .grocery_rules import score
+        measurements = evidence(scene,trace,contacts)
+        result.update(grocery_evidence=measurements, grocery_score=score(measurements))
     else:
         eligible=contacts['pan_collected']
         if p.get('sweep_transport_protocol')=='bristle-directed-chain-v1':

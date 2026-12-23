@@ -9,9 +9,6 @@ class HouseholdEnv(AgentBenchmarkEnv):
     def __init__(self,*args,**kwargs):
         self.household=None;self.visible_clean=set();self.visible_broken=False
         self.contact_substeps=[]
-        self.paper_creases=None
-        self.crease_steps=0
-        self.crease_log=None
         super().__init__(*args,**kwargs)
         import carb.settings
         settings=carb.settings.get_settings()
@@ -51,30 +48,42 @@ class HouseholdEnv(AgentBenchmarkEnv):
                     sample['poses']=poses
                 self.contact_substeps.append(sample)
 
-        if self.paper_creases is not None:
-            model=self.paper_creases.material
-            quats=[self.objects[name].get_world_pose()[1].tolist() for name in model.names]
-            changed=self.paper_creases.advance(quats)
-            self.crease_steps+=1
-            if len(changed):
-                self.crease_log.write(json.dumps({'control_step_since_reset':self.crease_steps,
-                    'joint_indices':changed.tolist(),'rest_deg':model.rest[changed].tolist(),
-                    'plastic_work_j':model.plastic_work_j})+'\n')
-
     def initialize_task_materials(self):
         if self.task_scene.task == 'sweep':
             # The foundation table is a cuboid. Use its exact bounding box for
             # contacts with millimetre-scale crumbs on the flat work surface.
             self.scene_manager._tables[0].set_collision_approximation("boundingCube")
-        if self.task_scene.parameters.get('crease_material')=='elastic-plastic-fold-v1':
-            from .paper_creases import MountedPaperCreases
-            self.paper_creases=MountedPaperCreases(self.task_scene,self.stage,'/World/SteadyPlay')
-            self.crease_log=gzip.open(self.output/'paper_crease_updates.jsonl.gz','xt',compresslevel=1)
 
     def _post_setup_scene(self,sim):
         super()._post_setup_scene(sim)
+        if self.task_scene.task == 'grocery' and 'paper_facets' in self.task_scene.parameters:
+            self._bind_wrist_housing_material()
         if 'paper_solver_iterations' in self.task_scene.parameters:
             self._record_paper_solver()
+
+    def _bind_wrist_housing_material(self):
+        from pxr import Sdf, Usd, UsdPhysics, UsdShade
+
+        coating = UsdShade.Material.Define(self.stage, '/World/WristHousingMaterial')
+        material = UsdPhysics.MaterialAPI.Apply(coating.GetPrim())
+        material.CreateStaticFrictionAttr(.15)
+        material.CreateDynamicFrictionAttr(.1125)
+        material.CreateRestitutionAttr(0.)
+        coating.GetPrim().AddAppliedSchema('PhysxMaterialAPI')
+        coating.GetPrim().CreateAttribute('physxMaterial:frictionCombineMode',
+                                          Sdf.ValueTypeNames.Token).Set('min')
+        links = {'link4', 'link5', 'link6', 'camera', 'camera_base'}
+        applied = []
+        for path, name in self.contacts.actor_names.items():
+            if not name.startswith('robot:') or path.rsplit('/', 1)[-1] not in links:
+                continue
+            for prim in Usd.PrimRange(self.stage.GetPrimAtPath(path)):
+                if prim.HasAPI(UsdPhysics.CollisionAPI):
+                    binding = UsdShade.MaterialBindingAPI.Apply(prim)
+                    binding.Bind(coating, bindingStrength=UsdShade.Tokens.strongerThanDescendants,
+                                 materialPurpose='physics')
+                    applied.append(str(prim.GetPath()))
+        (self.output/'wrist_material.json').write_text(json.dumps(applied, indent=2)+'\n')
 
     def _record_paper_solver(self):
         from pxr import PhysxSchema,UsdPhysics
@@ -123,13 +132,7 @@ class HouseholdEnv(AgentBenchmarkEnv):
             UsdGeom.Imageable(self.stage.GetPrimAtPath('/World/SteadyPlay/eggs/damage')).MakeVisible()
             self.visible_broken=True
 
-    def close(self):
-        if self.crease_log is not None:
-            self.crease_log.close()
-        super().close()
-
     def audit_contacts(self,trace):
-        if self.crease_log is not None:self.crease_log.close()
         self.contacts.close()
         with gzip.open(self.output/'contacts.jsonl.gz','rt',encoding='utf-8') as stream:
             result=audit(self.task_scene,trace,(json.loads(line) for line in stream))

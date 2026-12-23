@@ -40,7 +40,9 @@ def score_workbook(path):
     cards = []
     pending = []
     try:
-        if "Inputs" not in book.sheetnames or book["Inputs"]["A62"].value != "Platform braced":
+        if ("Inputs" not in book.sheetnames or book["Inputs"]["A62"].value != "Platform braced"
+                or [book["Inputs"][f"A{i}"].value for i in range(47, 50)] !=
+                ["Intact items entered (E)", "Retention and lift (R)", "Opening stage (S)"]):
             raise ValueError("Use the P1 template in examples/scoring.xlsx")
         cells = [row[0] for row in book["Inputs"].iter_rows(min_col=2, max_col=2, values_only=True)]
         for task, row in plan.items():

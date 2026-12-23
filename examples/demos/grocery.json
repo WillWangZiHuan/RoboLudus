@@ -1,9 +1,9 @@
 {
   "task": "grocery",
-  "seed": 0,
+  "seed": 1001,
   "budget": 100,
   "controller": "fixed_public_robot_commands",
-  "minimum_score": 0.2,
+  "minimum_score": 1,
   "require_success": false,
   "requests": [
     {
@@ -15,47 +15,90 @@
       "op": "move",
       "arm": "right_arm",
       "tcp": [
-        0.038,
-        -0.3,
-        1.015
+        0.105,
+        -0.26,
+        1
       ],
-      "tilt_degrees": 25,
+      "tilt_degrees": 35,
+      "yaw_degrees": 60
+    },
+    {
+      "op": "move",
+      "arm": "right_arm",
+      "tcp": [
+        0,
+        -0.265,
+        0.91
+      ],
+      "tilt_degrees": 15,
       "yaw_degrees": 90
     },
     {
       "op": "move",
       "arm": "right_arm",
       "tcp": [
-        0.038,
-        -0.3,
-        0.939
+        0,
+        -0.265,
+        0.841
       ],
-      "tilt_degrees": 25,
+      "tilt_degrees": 10,
       "yaw_degrees": 90
     },
     {
       "op": "gripper",
       "arm": "right_arm",
-      "opening": 1.0
+      "opening": 1
+    },
+    {
+      "op": "wait",
+      "physics_steps": 250
+    },
+    {
+      "op": "move",
+      "arm": "right_arm",
+      "tcp": [
+        0,
+        -0.265,
+        0.935
+      ],
+      "tilt_degrees": 15,
+      "yaw_degrees": 90
+    },
+    {
+      "op": "move",
+      "arm": "right_arm",
+      "tcp": [
+        0.185,
+        -0.26,
+        1.005
+      ],
+      "tilt_degrees": 30,
+      "yaw_degrees": 55
+    },
+    {
+      "op": "wait",
+      "physics_steps": 250
     },
     {
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        -0.257,
-        -0.247,
+        -0.255,
+        -0.234,
         0.9
       ],
+      "tilt_degrees": 0,
       "yaw_degrees": -90
     },
     {
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        -0.257,
-        -0.247,
+        -0.255,
+        -0.234,
         0.801
       ],
+      "tilt_degrees": 0,
       "yaw_degrees": -90
     },
     {
@@ -67,44 +110,45 @@
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        -0.257,
-        -0.247,
-        0.913
+        -0.255,
+        -0.234,
+        0.937
       ],
+      "tilt_degrees": 0,
       "yaw_degrees": -90
     },
     {
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        -0.136,
-        -0.247,
-        1.008
+        -0.149,
+        -0.235,
+        0.98
       ],
-      "yaw_degrees": -90,
-      "tilt_degrees": 38
+      "tilt_degrees": 20,
+      "yaw_degrees": -90
     },
     {
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        0.015,
-        -0.299,
-        1.006
+        -0.026,
+        -0.265,
+        0.975
       ],
-      "yaw_degrees": -90,
-      "tilt_degrees": 38
+      "tilt_degrees": 30,
+      "yaw_degrees": -90
     },
     {
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        0.023,
-        -0.303,
-        0.97
+        -0.015,
+        -0.265,
+        0.912
       ],
-      "yaw_degrees": -90,
-      "tilt_degrees": 38
+      "tilt_degrees": 19,
+      "yaw_degrees": -90
     },
     {
       "op": "gripper",
@@ -115,317 +159,324 @@
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        -0.056999999999999995,
-        -0.305,
-        1.01
-      ],
-      "yaw_degrees": -90,
-      "tilt_degrees": 38
-    },
-    {
-      "op": "move",
-      "arm": "left_arm",
-      "tcp": [
-        -0.15,
-        -0.26,
-        1.018
-      ],
-      "yaw_degrees": -90,
-      "tilt_degrees": 38
-    },
-    {
-      "op": "wait",
-      "physics_steps": 125
-    },
-    {
-      "op": "gripper",
-      "arm": "right_arm",
-      "opening": 0
-    },
-    {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.038,
-        -0.3,
-        1.012
-      ],
-      "yaw_degrees": 90,
-      "tilt_degrees": 25
-    },
-    {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.14,
+        -0.055,
         -0.265,
-        1.016
+        0.968
       ],
-      "yaw_degrees": 90,
-      "tilt_degrees": 25
-    },
-    {
-      "op": "gripper",
-      "arm": "left_arm",
-      "opening": 0.35
-    },
-    {
-      "op": "gripper",
-      "arm": "right_arm",
-      "opening": 0.35
+      "tilt_degrees": 23,
+      "yaw_degrees": -90
     },
     {
       "op": "move",
       "arm": "left_arm",
       "tcp": [
-        -0.037,
-        -0.319,
-        0.996
+        -0.19,
+        -0.28,
+        0.975
       ],
       "tilt_degrees": 25,
-      "yaw_degrees": -93
-    },
-    {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.087,
-        -0.288,
-        0.996
-      ],
-      "tilt_degrees": 35,
-      "yaw_degrees": 87
-    },
-    {
-      "op": "move",
-      "arm": "right_arm",
-      "tcp": [
-        0.087,
-        -0.288,
-        0.936
-      ],
-      "tilt_degrees": 35,
-      "yaw_degrees": 87
-    },
-    {
-      "op": "move",
-      "arm": "left_arm",
-      "tcp": [
-        -0.037,
-        -0.319,
-        0.9365
-      ],
-      "tilt_degrees": 25,
-      "yaw_degrees": -93
-    },
-    {
-      "op": "gripper",
-      "arm": "right_arm",
-      "opening": 0.0
-    },
-    {
-      "op": "gripper",
-      "arm": "left_arm",
-      "opening": 0.0
-    },
-    {
-      "op": "act",
-      "control": {
-        "left_arm_joint_state": {
-          "position": [
-            -0.95035626,
-            1.35119477,
-            1.31310234,
-            -1.18307168,
-            0.2664872,
-            0.62541066
-          ]
-        },
-        "left_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        },
-        "right_arm_joint_state": {
-          "position": [
-            0.62862941,
-            1.17647075,
-            1.12463316,
-            -1.10385027,
-            -0.46186149,
-            -0.79082796
-          ]
-        },
-        "right_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        }
-      },
-      "physics_steps": 80
-    },
-    {
-      "op": "act",
-      "control": {
-        "left_arm_joint_state": {
-          "position": [
-            -0.95035624,
-            1.36715387,
-            1.4029983,
-            -1.25700857,
-            0.26648709,
-            0.62541071
-          ]
-        },
-        "left_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        },
-        "right_arm_joint_state": {
-          "position": [
-            0.62862957,
-            1.19160448,
-            1.21092688,
-            -1.17500995,
-            -0.46186157,
-            -0.7908277
-          ]
-        },
-        "right_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        }
-      },
-      "physics_steps": 80
-    },
-    {
-      "op": "act",
-      "control": {
-        "left_arm_joint_state": {
-          "position": [
-            -0.95035629,
-            1.3948891,
-            1.52520745,
-            -1.35148248,
-            0.26648687,
-            0.62541068
-          ]
-        },
-        "left_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        },
-        "right_arm_joint_state": {
-          "position": [
-            0.62862974,
-            1.2175713,
-            1.32635581,
-            -1.26447221,
-            -0.46186165,
-            -0.79082761
-          ]
-        },
-        "right_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        }
-      },
-      "physics_steps": 80
-    },
-    {
-      "op": "act",
-      "control": {
-        "left_arm_joint_state": {
-          "position": [
-            -0.95035648,
-            1.43171008,
-            1.65931299,
-            -1.448767,
-            0.26648655,
-            0.62541056
-          ]
-        },
-        "left_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        },
-        "right_arm_joint_state": {
-          "position": [
-            0.62862978,
-            1.2512066,
-            1.45024558,
-            -1.35472666,
-            -0.46186188,
-            -0.79082755
-          ]
-        },
-        "right_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        }
-      },
-      "physics_steps": 80
-    },
-    {
-      "op": "act",
-      "control": {
-        "left_arm_joint_state": {
-          "position": [
-            -0.95035672,
-            1.46613733,
-            1.76996719,
-            -1.5249939,
-            0.26648622,
-            0.62541038
-          ]
-        },
-        "left_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        },
-        "right_arm_joint_state": {
-          "position": [
-            0.62862971,
-            1.28173635,
-            1.54993872,
-            -1.42389007,
-            -0.46186213,
-            -0.79082759
-          ]
-        },
-        "right_ee_joint_state": {
-          "position": [
-            0.0,
-            0.0
-          ]
-        }
-      },
-      "physics_steps": 80
+      "yaw_degrees": -85
     },
     {
       "op": "wait",
       "physics_steps": 250
     },
     {
-      "op": "submit",
-      "reason": "Holding opposite corners of the rim with both arms, I lifted and steadied the bag. Submitting the current load."
+      "op": "gripper",
+      "arm": "left_arm",
+      "opening": 0.46
+    },
+    {
+      "op": "gripper",
+      "arm": "right_arm",
+      "opening": 0.46
+    },
+    {
+      "op": "move",
+      "arm": "left_arm",
+      "tcp": [
+        -0.044,
+        -0.333,
+        0.954
+      ],
+      "tilt_degrees": 19.0,
+      "yaw_degrees": -90
+    },
+    {
+      "op": "move",
+      "arm": "right_arm",
+      "tcp": [
+        0.044,
+        -0.197,
+        0.954
+      ],
+      "tilt_degrees": 19.0,
+      "yaw_degrees": 90
+    },
+    {
+      "op": "move",
+      "arm": "left_arm",
+      "tcp": [
+        -0.044,
+        -0.333,
+        0.863
+      ],
+      "tilt_degrees": 19.0,
+      "yaw_degrees": -90
+    },
+    {
+      "op": "move",
+      "arm": "right_arm",
+      "tcp": [
+        0.044,
+        -0.197,
+        0.863
+      ],
+      "tilt_degrees": 19.0,
+      "yaw_degrees": 90
+    },
+    {
+      "op": "gripper",
+      "arm": "right_arm",
+      "opening": 0.0
+    },
+    {
+      "op": "gripper",
+      "arm": "left_arm",
+      "opening": 0.0
+    },
+    {
+      "op": "act",
+      "control": {
+        "left_arm_joint_state": {
+          "position": [
+            -1.03792675,
+            1.34735782,
+            1.03694941,
+            -0.97206349,
+            0.16615393,
+            0.50869461
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        },
+        "right_arm_joint_state": {
+          "position": [
+            0.66894777,
+            1.71446721,
+            1.39391086,
+            -1.03986296,
+            -0.25826391,
+            -0.87443048
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        }
+      },
+      "physics_steps": 70
+    },
+    {
+      "op": "act",
+      "control": {
+        "left_arm_joint_state": {
+          "position": [
+            -1.0379266,
+            1.34385829,
+            1.10599745,
+            -1.04461109,
+            0.166154,
+            0.50869475
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        },
+        "right_arm_joint_state": {
+          "position": [
+            0.66894773,
+            1.71034694,
+            1.46094614,
+            -1.11101853,
+            -0.25826389,
+            -0.87443052
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        }
+      },
+      "physics_steps": 70
+    },
+    {
+      "op": "act",
+      "control": {
+        "left_arm_joint_state": {
+          "position": [
+            -1.03792646,
+            1.3464361,
+            1.19557521,
+            -1.13161106,
+            0.16615402,
+            0.50869489
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        },
+        "right_arm_joint_state": {
+          "position": [
+            0.66894766,
+            1.7119692,
+            1.55038956,
+            -1.19883971,
+            -0.25826392,
+            -0.8744306
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        }
+      },
+      "physics_steps": 70
+    },
+    {
+      "op": "act",
+      "control": {
+        "left_arm_joint_state": {
+          "position": [
+            -1.03792636,
+            1.35619951,
+            1.2912557,
+            -1.21752816,
+            0.16615398,
+            0.50869499
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        },
+        "right_arm_joint_state": {
+          "position": [
+            0.66894753,
+            1.72123876,
+            1.64916223,
+            -1.28834284,
+            -0.25826401,
+            -0.8744307
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        }
+      },
+      "physics_steps": 70
+    },
+    {
+      "op": "act",
+      "control": {
+        "left_arm_joint_state": {
+          "position": [
+            -1.03792632,
+            1.3685437,
+            1.3697993,
+            -1.28372758,
+            0.1661539,
+            0.50869504
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        },
+        "right_arm_joint_state": {
+          "position": [
+            0.66894738,
+            1.73403661,
+            1.73297092,
+            -1.35935371,
+            -0.25826413,
+            -0.87443082
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        }
+      },
+      "physics_steps": 70
+    },
+    {
+      "op": "act",
+      "control": {
+        "left_arm_joint_state": {
+          "position": [
+            -1.03792632,
+            1.37677291,
+            1.41317702,
+            -1.31887608,
+            0.16615384,
+            0.50869504
+          ]
+        },
+        "left_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        },
+        "right_arm_joint_state": {
+          "position": [
+            0.66894729,
+            1.74297956,
+            1.780426,
+            -1.39786586,
+            -0.25826421,
+            -0.87443089
+          ]
+        },
+        "right_ee_joint_state": {
+          "position": [
+            -0.006,
+            -0.006
+          ]
+        }
+      },
+      "physics_steps": 70
+    },
+    {
+      "op": "wait",
+      "physics_steps": 250
     }
   ],
-  "scope": "Public scripted robot controls for hand opening, top-loading a can and a rim lift; request sequence recorded from calibrated RGB and public kinematics."
+  "scope": "Fixed public commands to unfold, pack one can and lift the sack."
 }

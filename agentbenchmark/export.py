@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 import numpy as np
-from .geometry import Scene, rotation
+from .geometry import PRISM_FACES, Scene, rotation
 from .appearance import bind_part, pbr, VERSION
 
 
@@ -76,6 +76,13 @@ def write_scene(scene: Scene, target):
             path = '/World/'+b.name+f'/shape_{i}'
             if p.kind == 'box':
                 g = UsdGeom.Cube.Define(stage,path); g.CreateSizeAttr(1.)
+            elif p.kind == 'triangular_prism':
+                g = UsdGeom.Mesh.Define(stage, path)
+                g.CreatePointsAttr(p.prism_vertices().tolist())
+                g.CreateFaceVertexCountsAttr([len(f) for f in PRISM_FACES])
+                g.CreateFaceVertexIndicesAttr([i for f in PRISM_FACES for i in f])
+                g.CreateSubdivisionSchemeAttr('none')
+                UsdPhysics.MeshCollisionAPI.Apply(g.GetPrim()).CreateApproximationAttr('convexHull')
             elif p.kind == 'sphere':
                 g = UsdGeom.Sphere.Define(stage,path); g.CreateRadiusAttr(p.size[0])
             else:

@@ -1,13 +1,6 @@
-"""Dimensions shared by the physical handles and their woven display mesh."""
+"""Shared profile of the egg carton lid and its visible damage mark."""
 import numpy as np
 import math
-
-
-def bag_handle_centers(side,count=85):
-    angle=np.linspace(np.pi,0,count)
-    return np.column_stack([.055*np.cos(angle),
-        side*(.092+.006*np.sin(angle)+.0015*np.sin(3*angle)),
-        .133+.061*np.maximum(np.sin(angle),0)**.46])
 
 
 def eggs_lid_height(x,y):

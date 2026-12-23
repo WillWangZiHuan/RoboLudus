@@ -107,18 +107,21 @@ def progress_card(scene, result, contacts, *, ordered_prefix=None):
         components.update(clean_fraction=clean, restored_fraction=len(restored)/len(p['items']),
                           cloth_released=result['cloth_released'], table_reset_fraction=reset_fraction)
     elif task == 'grocery':
-        if 'rim_nodes' not in p:
-            raise ValueError('A handled-bag episode cannot evaluate the folding-sack task')
-        opened = contacts['hand_opened']
-        goods = set(p['items'])
-        intact = goods - ({'eggs'} if result['egg_broken'] else set())
-        entered = set(contacts['ever_entered_through_open_mouth']) & intact
-        lifted = set(result['packed']) & intact
-        if not lifted <= entered or ((entered or lifted) and not opened):
-            raise ValueError('Item credit requires verified opening, entry and lift in order')
-        value, unit = (int(opened) + len(entered) + len(lifted)) / (1 + 2 * len(goods)), 'fraction'
-        components.update(hand_opened=opened, intact_entered=sorted(entered), intact_lifted=sorted(lifted),
-                          final_lift_seconds=contacts['final_lift_seconds'], egg_broken=result['egg_broken'])
+        from .normalized_scoring import verified_grocery_score
+        normalized = verified_grocery_score(scene, result)
+        packing = result['grocery_evidence']
+        entered = set(contacts['ever_entered_through_open_mouth']) | set(contacts['packing_progress']['seated_through_mouth'])
+        if (packing['hand_opened'] != contacts['hand_opened'] or packing['egg_broken'] != result['egg_broken']
+                or set(packing['entered']) != entered):
+            raise ValueError('Grocery measurements disagree with the contact record')
+        if packing['egg_broken']:
+            entered.discard('eggs')
+        if not (set(result['packed']) | set(result['intact_retained'])) <= entered:
+            raise ValueError('Retained and lifted groceries require an intact entry')
+        value, unit = normalized['total']/100., 'fraction'
+        components.update(packing=packing, hand_opened=packing['hand_opened'], egg_broken=packing['egg_broken'],
+                          intact_entered=sorted(entered), intact_retained=result['intact_retained'],
+                          intact_lifted=result['packed'], final_lift_seconds=contacts['final_lift_seconds'])
     elif task == 'sweep':
         pan = set(contacts['pan_collected'])
         if 'pan_transferred_to_bin' not in contacts:

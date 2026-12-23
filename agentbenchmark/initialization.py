@@ -50,8 +50,13 @@ def setup_failures(scene,frame):
     if scene.task=='grocery' and 'rim_nodes' in p:
         from .kraft_bag import mouth,opening_depth
         rim=mouth(scene,frame)
-        if rim[:,2].min()<p['bag_rim_m']*.80 or not .005<opening_depth(rim,p['bag_inner_xy_m'][0])<p['minimum_open_gap_m']:
-            return [{'check':'paper_sack_stands_with_folded_gussets','body':'bag'}]
+        if 'folded_rim_m' in p:
+            # A standing bag, an inverted gusset and a crushed finger slot
+            # must all fail, even if their projected areas happen to match.
+            if (np.max(np.linalg.norm(rim-p['folded_rim_m'], axis=1)) > .004 or
+                    not .005 < opening_depth(rim, p['bag_inner_xy_m'][0]) < p['minimum_open_gap_m']):
+                return [{'check':'paper_sack_starts_folded_on_table','body':'bag'}]
+            return []
     if scene.task=='bins':
         from .challenge_evaluation import angle
         if abs(angle(frame.poses['splitter']))>.035:

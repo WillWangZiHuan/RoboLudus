@@ -1,12 +1,11 @@
-"""Folded, handle-free SOS sack. Each paper facet carries load through its creases."""
+"""Live paper geometry, containment and rendering for the grocery sack."""
 import math
 
 import numpy as np
 
-from .geometry import Body, Part, box_gap, obbs, rotation
+from .geometry import rotation
 
 PAPER = (.56,.33,.15)
-WIDTH, DEPTH, HEIGHT = .146,.105,.184
 THICKNESS = .0012
 
 
@@ -27,90 +26,8 @@ def basis(x,y,z):
     return tuple(float(v) for v in q)
 
 
-def ring(z,depth,gusset):
-    w,d=WIDTH/2,depth/2
-    return np.array([[-w,-d,z],[0,-d-.0006,z+.001],[w,-d,z],
-                     [w-gusset,0,z+.0015],[w,d,z],[0,d+.0006,z+.002],
-                     [-w,d,z],[-w+gusset,0,z+.0008]])
-
-
-def build_sack():
-    base=np.array([.02,-.30,.001])
-    bottom=Body('bag',[Part('box',(WIDTH,DEPTH,.002),(0,0,.001))],tuple(base),
-                density=480,friction=.76,color=PAPER,role='container')
-    levels=[ring(.002,DEPTH,0.),ring(.091,.083,.017),ring(HEIGHT,.030,.043)]
-    bodies=[bottom];joints=[];facets={};edges={};rim={};rim_edges={};vertex_strips={}
-    verts=np.concatenate(levels)
-    for level in range(2):
-        for side in range(8):
-            a=8*level+side;b=8*level+(side+1)%8
-            lo,hi=((a,b,b+8),(a,b+8,a+8)) if side%2==0 else ((a,b,a+8),(b,b+8,a+8))
-            for j,ids in enumerate((lo,hi)):
-                name=f'paper_{level}_{side}_{j}'
-                tri=verts[list(ids)]
-                # Collision strips tile the triangle, including its lip. Native
-                # contact uses these same moving panels that the cameras see.
-                center=tri.mean(0);local=tri-center
-                p,q,r=local
-                x=q-p;x=x/np.linalg.norm(x)
-                n=np.cross(x,r-p);n/=np.linalg.norm(n)
-                y=np.cross(n,x);orient=basis(x,y,n)
-                parts=[]
-                for m in range(6):
-                    v=(m+.5)/6
-                    left=p*(1-v)+r*v;right=q*(1-v)+r*v
-                    span=np.linalg.norm(right-left)
-                    parts.append(Part('box',(max(.0008,span-.0005),float((r-p)@y)/6,THICKNESS),
-                                      tuple((left+right)/2),orient))
-                body=Body(name,parts,tuple(base+center),density=125.,friction=.75,role='paper',color=PAPER)
-                bodies.append(body)
-                facets[name]=local.tolist()
-                # The first collision strip spans p--q; the last ends at r.
-                for vertex,strip in zip(ids,(0,0,len(parts)-1)):
-                    vertex_strips.setdefault(vertex,[]).append((name,strip))
-                for k,l in zip(ids,(*ids[1:],ids[0])):
-                    edge=tuple(sorted((k,l)))
-                    edges.setdefault(edge,[]).append((name,center))
-                    if min(edge)>=16:
-                        rim_edges[name]=[(verts[idx]-center).tolist() for idx in edge]
-                        # Each node follows the panel spanning its outgoing edge.
-                        idx=16+side
-                        rim[side]=(name,(verts[idx]-center).tolist())
-    for (a,b),owners in edges.items():
-        if a>=16 and b>=16:continue
-        if len(owners)==1:
-            if b>=8:raise ValueError('Unpaired paper seam')
-            owners.append(('bag',np.zeros(3)))
-        (child,cc),(parent,pc)=owners
-        edge=verts[b]-verts[a];x=edge/np.linalg.norm(edge)
-        aux=np.eye(3)[np.argmin(np.abs(x))]
-        z=np.cross(x,aux);z/=np.linalg.norm(z)
-        mid=(verts[a]+verts[b])/2
-        joints.append(dict(name=f'crease_{a}_{b}',parent=parent,body=child,axis='X',
-                           parent_anchor=(mid-pc).tolist(),local_anchor=(mid-cc).tolist(),
-                           frame_q=basis(x,np.cross(z,x),z),limits_deg=[-100.,100.],
-                           rest_deg=0.,spring_Nm_per_rad=.072 if b<8 else .0264))
-    # At a common crease vertex the rectangular tips can initially occupy the
-    # same material. Let that shared corner rest without repelling itself.
-    bonded={frozenset((j['body'],j['parent'])) for j in joints}
-    boxes={b.name:obbs(b) for b in bodies}
-    overlaps=set()
-    for strips in vertex_strips.values():
-        for i,(a,u) in enumerate(strips):
-            for b,v in strips[i+1:]:
-                if frozenset((a,b)) not in bonded and box_gap(boxes[a][u],boxes[b][v])<=0.:
-                    overlaps.add(tuple(sorted((f'{a}/shape_{u}',f'{b}/shape_{v}'))))
-    return bodies,joints,dict(bag_inner_xy_m=[WIDTH-.002,DEPTH-.002],bag_floor_m=.002,
-        bag_rim_m=HEIGHT,minimum_open_gap_m=.043,passive_damping_Nms_per_rad=.000028,
-        crease_material='elastic-plastic-fold-v1',crease_yield_angle_deg=15.,crease_target_resolution_deg=.015,
-        shared_corner_collision_pairs=sorted(overlaps),
-        paper_facets=facets,rim_edges=rim_edges,rim_nodes=[rim[k] for k in range(8)],
-        entry_protocol='native-paper-center-through-mouth-v2',
-        lift_contact_protocol='pinched-rim-clear-of-cargo-v2')
-
-
 def mouth(scene,frame):
-    """Eight points on the live rim, in a frame fixed to the folded bag bottom."""
+    """Boundary of the moving rim in the bag bottom's frame."""
     bag=frame.poses['bag'];to_bag=rotation(bag[3:])
     nodes=[]
     for name,point in scene.parameters['rim_nodes']:
@@ -185,24 +102,47 @@ class SackInterior:
         self.bodies = scene.mapping()
         facets = scene.parameters['paper_facets']
         self.names = tuple(facets)
-        self.local = np.array([facets[n] for n in self.names])
-        rest = self.local + np.array([self.bodies[n].position for n in self.names])[:,None,:]
+        # Triangulate the two broad rectangular faces without introducing
+        # extra physical seams.
+        triangles, owners = [], []
+        for i, name in enumerate(self.names):
+            points = facets[name]
+            for j in range(1, len(points)-1):
+                triangles.append((points[0], points[j], points[j+1]))
+                owners.append(i)
+        base_walls = scene.parameters['glued_base_walls']
+        if base_walls:
+            for a,b,c,d in base_walls:
+                triangles.extend(((a,b,c),(a,c,d)))
+                owners.extend((len(self.names),)*2)
+            self.names += ('bag',)
+        self.owners = np.array(owners)
+        self.local = np.array(triangles)
+        rest = self.local + np.array([self.bodies[n].position for n in self.names])[self.owners,None,:]
         # Paired panels share a crease. Average their two estimates of each vertex
         # so small PhysX joint errors cannot introduce holes in the containment test.
         _, ids = np.unique(rest.reshape(-1,3).round(7), axis=0, return_inverse=True)
         self.ids = ids.reshape(-1)
         self.faces = self.ids.reshape(-1,3)
         self.counts = np.bincount(self.ids)
-        self.rim = []
-        for owner, point in scene.parameters['rim_nodes']:
-            face = self.names.index(owner)
-            self.rim.append(self.faces[face,np.linalg.norm(self.local[face]-point,axis=1).argmin()])
-        self.grip_edges={}
-        for name,face,local in zip(self.names,self.faces,self.local):
-            top=local[np.isin(face,self.rim)]
-            if len(top):self.grip_edges[name]=top
-        self.base = [self.faces[self.names.index(f'paper_0_{i}_0'),0] for i in range(8)]
+        def vertex(owner, point):
+            owned = self.owners == self.names.index(owner)
+            matches = self.faces[owned][np.linalg.norm(self.local[owned]-point,axis=2) < 1e-7]
+            if not len(matches) or not np.all(matches == matches[0]):
+                raise ValueError('Invalid paper boundary vertex')
+            return matches[0]
+        self.rim = [vertex(*v) for v in scene.parameters['rim_nodes']]
+        # On a nonplanar cap a crossing at the shared fan centre must still
+        # land on a triangle. Resolve its time to well within the edge test.
+        self.crossing_iterations = 40
+        self.base = [vertex('bag', wall[0]) for wall in base_walls]
+        self.grip_edges = {}
+        for name, points in facets.items():
+            top = [point for point in points if vertex(name, point) in self.rim]
+            if top:
+                self.grip_edges[name] = np.array(top)
         self.planes={}
+        self._volume_samples = {}
         box_planes=np.vstack((np.eye(3),-np.eye(3)))
         angles=np.arange(32)*2*np.pi/32
         cylinder_planes=np.vstack((np.column_stack((np.cos(angles),np.sin(angles),np.zeros(32))),box_planes[[2,5]]))
@@ -217,7 +157,7 @@ class SackInterior:
 
     def paper(self, frame):
         """Actual panel midplanes before crease vertices are welded for containment."""
-        poses=np.array([frame.poses[n] for n in self.names])
+        poses=np.array([frame.poses[n] for n in self.names])[self.owners]
         q=poses[:,None,4:]
         cross=2*np.cross(q,self.local)
         return self.local+poses[:,None,:3]+poses[:,None,3:4]*cross+np.cross(q,cross)
@@ -241,7 +181,7 @@ class SackInterior:
         mask=(side(before)>0)&(side(after)<=0)
         for start,end in zip(before[mask],after[mask]):
             low,high=0.,1.
-            for _ in range(16):
+            for _ in range(self.crossing_iterations):
                 mid=(low+high)/2
                 a,b,c=start+(end-start)*mid
                 if np.dot(np.cross(b-a,c-a),-a)>0:low=mid
@@ -266,6 +206,54 @@ class SackInterior:
         body_local=(triangles-pose[:3])@rotation(pose[3:])
         return self._encloses_origin(body_local) and not self._intersects_body(body_local,name)
 
+    def volume_fraction(self, shell, frame, name):
+        """Estimate the fraction of the actual grocery solid inside a closed shell."""
+        if name not in self._volume_samples:
+            from .geometry import corners
+            body = self.bodies[name]
+            bounds = corners(body, [0., 0., 0., 1., 0., 0., 0.])
+            # Fixed rank-one lattice. Cycle axes and stagger the three copies
+            # to reduce alignment with oblique cuts. Each axis visits every
+            # stratum once, independent of the frame and of the scene seed.
+            k = np.arange(509)[:, None]
+            phase = math.sqrt(2.) - 1.  # Avoid sampling exactly on a half-depth cut.
+            unit = np.vstack([((k * np.roll([1, 67, 157], i)) % 509 + (i+phase)/3) / 509
+                              for i in range(3)])
+            points = bounds.min(axis=0) + unit * np.ptp(bounds, axis=0)
+            # Keep the union, counting overlap between the apple and its
+            # small resting base only once.
+            keep = np.zeros(len(points), dtype=bool)
+            for part in body.parts:
+                p = (points - part.center) @ rotation(part.q)
+                if part.kind == 'box':
+                    keep |= np.all(np.abs(p) <= part.half(), axis=1)
+                elif part.kind == 'sphere':
+                    keep |= np.sum(p*p, axis=1) <= part.size[0]**2
+                elif part.kind == 'cylinder':
+                    radius, height = part.size
+                    keep |= (np.sum(p[:, :2]**2, axis=1) <= radius**2) & (np.abs(p[:, 2]) <= height/2)
+                else:
+                    raise ValueError(f'Unsupported grocery primitive: {part.kind}')
+            if not keep.any():
+                raise ValueError(f'No volume samples inside {name}')
+            self._volume_samples[name] = points[keep]
+
+        # Evaluate the same solid-angle inclusion test as _encloses_origin
+        # for every sample. The cap follows the live, nonplanar paper rim.
+        pose = frame.poses[name]
+        local = (shell - pose[:3]) @ rotation(pose[3:])
+        points = self._volume_samples[name]
+        u, v, w = (local[None] - points[:, None, None, :]).transpose(2, 0, 1, 3)
+
+        def dot(x, y):
+            return np.einsum('...i,...i->...', x, y)
+
+        a, b, c = (np.sqrt(dot(p, p)) for p in (u, v, w))
+        numer = dot(u, np.cross(v, w))
+        denom = a*b*c + dot(u, v)*c + dot(v, w)*a + dot(w, u)*b
+        inside = np.abs(np.arctan2(numer, denom).sum(axis=1)) >= np.pi
+        return float(inside.mean())
+
     def fully_outside(self, shell, paper, frame, name):
         """Prove every primitive is exterior and clear of the moving paper and caps."""
         pose=frame.poses[name]
@@ -278,10 +266,13 @@ class SackInterior:
         # Both must clear the expanded item before revoking its last legal entry.
         return not self._intersects_body(np.concatenate((local_shell,local_paper)),name,padding=CONTACT_SLOP)
 
-    def intersects(self, triangles, frame, name):
+    def encloses_center(self, shell, position):
+        return self._encloses_origin(shell-position)
+
+    def intersects(self, triangles, frame, name, *, tolerance=CONTACT_SLOP):
         """Test the live paper or the virtual opening against the item's actual primitives."""
         pose=frame.poses[name]
-        return self._intersects_body((triangles-pose[:3])@rotation(pose[3:]),name)
+        return self._intersects_body((triangles-pose[:3])@rotation(pose[3:]),name,padding=-tolerance)
 
     def _intersects_body(self, body_local, name, padding=-CONTACT_SLOP):
         for i,part in enumerate(self.bodies[name].parts):
@@ -312,34 +303,7 @@ def dress(stage,scene,surfaces):
     shader.CreateInput('bump_factor',Sdf.ValueTypeNames.Float).Set(.85)
     shader.CreateInput('round_edges_radius',Sdf.ValueTypeNames.Float).Set(0.)
     remove_display_geometry(stage,'bag')
-    surfaces.rounded_box('/World/bag/rebuilt/bottom',(0,0,.001),(WIDTH,DEPTH,.002),.0007,paper)
-    offsets={n:np.subtract(body.position,scene.mapping()['bag'].position)
-             for n,body in scene.mapping().items() if body.role=='paper'}
-    for name,vertices in scene.parameters['paper_facets'].items():
-        remove_display_geometry(stage,name)
-        a,b,c=np.array(vertices);normal=np.cross(b-a,c-a);normal/=np.linalg.norm(normal)
-        points=[];uv=[];faces=[];rows=[];steps=25
-        for j in range(steps+1):
-            row=[]
-            for k in range(steps+1-j):
-                v=j/steps;u=k/steps;w=1-v-u
-                xyz=w*a+u*b+v*c;absolute=xyz+offsets[name]
-                # A continuous small serration across every exposed top edge.
-                x,y,z=absolute
-                top=np.clip((z-HEIGHT+.055)/.055,0.,1.)
-                phase=125*x+83*y
-                xyz[2]+=top**2*(.0018*math.sin(phase)+.0012*math.sin(2.3*phase))
-                if z>HEIGHT-.001:
-                    xyz[2]-=.0009*(.5+.5*math.cos((x+y)*2600))
-                wrinkle=.0024*math.sin(19*u+7*v)*math.sin(5*u-9*v)*max(0.,27*u*v*w)
-                # Pressing the top of a paper sack leaves shallow creases that
-                # run across the linked panels and terminate below the mouth.
-                wrinkle+=top*.0018*math.sin(phase+z*37)*math.sin(1.6*phase-z*21)
-                row.append(len(points));points.append(xyz+normal*wrinkle)
-                uv.append((absolute[0]/.09+absolute[1]/.1,absolute[2]/.1))
-            rows.append(row)
-        for j in range(steps):
-            for k in range(steps-j):
-                faces.append([rows[j][k],rows[j][k+1],rows[j+1][k]])
-                if k+1<len(rows[j+1]):faces.append([rows[j][k+1],rows[j+1][k+1],rows[j+1][k]])
-        surfaces.mesh('/World/'+name+'/rebuilt/sheet',points,faces,paper,uv)
+    bottom = scene.mapping()['bag'].parts[0]
+    surfaces.rounded_box('/World/bag/rebuilt/bottom',bottom.center,bottom.size,.0007,paper)
+    from .folding_sack import dress_panels
+    dress_panels(stage, scene, surfaces, paper)

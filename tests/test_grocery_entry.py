@@ -1,45 +1,63 @@
-"""Recorded 4 ms PhysX trajectory of a carton rolling through the spread paper rim."""
-from pathlib import Path
+"""Top entry, transient contacts and reopening on the articulated paper sack."""
+from copy import deepcopy
+
 import numpy as np
 import pytest
 
-from agentbenchmark.geometry import corners
-from agentbenchmark.household_evaluation import HouseholdState,local
+from agentbenchmark.geometry import corners, quat
+from agentbenchmark.household_evaluation import HouseholdState, local
 from agentbenchmark.household_scenes import build
-from agentbenchmark.kraft_bag import mouth,within_mouth
-from test_household import frame
+from agentbenchmark.kraft_bag import mouth, within_mouth
+from test_fold_flat_sack import OPEN_DEG, folded_frame
+from test_folded_grocery_contacts import finish_at_rest, lower_into_bag, move_item
+from test_household import frame, rim_grip, row
 
 
-@pytest.mark.parametrize('path,expected',[('native',True),('side',False),('touch_only',False),('closed',False)])
-def test_oblique_entry_requires_complete_passage_through_the_open_rim(path,expected):
-    scene=build('grocery');state=HouseholdState(scene,.004)
-    # The complete carton projection was outside the mouth at first contact.
-    # Positions and xyzw quaternions are native CPU solver outputs with a 25° X5 spreader.
-    with np.load(Path(__file__).parent/'data'/'grocery_oblique_entry.npz') as record:
-        ticks,poses,names=record['ticks'],record['poses'],record['labels']
-    previous_bottom=np.inf;previous_level=0.;failed_old_gate=False
-    for tick,transforms in zip(ticks,poses):
-        f=frame(scene,tick*.004)
-        for name,pose in zip(names,transforms):
-            f.poses[name]=[*pose[:3],pose[6],*pose[3:6]]
-        if path=='side' and tick<1465:f.poses['milk'][0]+=.19
-        if path=='touch_only' and tick>1420:break
-        rim=mouth(scene,f);state.opened_by_hand=path!='closed'
-        pts=local(f,'bag',corners(scene.mapping()['milk'],f.poses['milk']))
-        bottom=pts[:,2].min();level=np.median(rim[:,2])
-        if previous_bottom>previous_level and bottom<=level:
-            failed_old_gate |= not within_mouth(pts[:,:2],rim[:,:2])
-        state._track_sack_entry(f,rim,True)
-        previous_bottom,previous_level=bottom,level
-    assert ('milk' in state.entered) is expected
-    assert ('milk' in state.ever_entered) is expected
-    if path=='native':
-        assert failed_old_gate
-        assert state.sack_interior.contains(state.sack_interior.surface(f),f,'milk')
-        f.poses['milk'][2]+=.32
-        state._track_sack_entry(f,rim,True)
-        assert state.report()['entered_through_open_mouth']==[]
-        assert state.report()['ever_entered_through_open_mouth']==['milk']
+@pytest.mark.parametrize('path', ['through', 'side', 'touch_only', 'no_finger'])
+def test_tilted_carton_must_finish_a_top_entry_without_crossing_the_wall(path):
+    scene = build('grocery', 1001)
+    state = HouseholdState(scene, .004)
+    state.update(frame(scene), row(0))
+    opened = folded_frame(scene, OPEN_DEG)
+    rim = mouth(scene, opened)
+    origin = np.asarray(opened.poses['bag'][:3])
+    sack = state.sack_interior
+    n = len(sack.faces)
+    cap = sack.surface(opened)[n:n+len(sack.rim)]
+    orientation = quat([1., 0., 0.], np.deg2rad(-30.))
+    crossed = pierced = overhang = False
+    previous_bottom = np.inf
+    for tick, z in enumerate(np.linspace(.19, .052, 139), 1):
+        f = deepcopy(opened)
+        f.t = tick*state.dt
+        y = np.interp(z, [.11, .16], [.008, .043])
+        if path == 'side' and z < .154:
+            # Divert the carton through the side after it has touched the cap.
+            y = np.interp(z, [.052, .095, .130, .154], [.008, .10, .10, .043])
+        f.poses['milk'] = [*(origin + [0., y, z]), *orientation]
+        pts = local(f, 'bag', corners(scene.mapping()['milk'], f.poses['milk']))
+        bottom = pts[:, 2].min()
+        if previous_bottom > rim[:, 2].max() >= bottom:
+            # The high end can project beyond the rim before it passes inside.
+            overhang = not within_mouth(pts[:, :2], rim[:, :2])
+        previous_bottom = bottom
+        touch = tick == 1 and path != 'no_finger'
+        state.update(f, row(tick, [('paper_front', 'robot:/robot0/link7')] if touch else []))
+        crossed |= sack.intersects(cap, f, 'milk')
+        pierced |= sack.intersects(sack.paper(f), f, 'milk')
+        if path == 'touch_only' and z < .139:
+            break
+    assert overhang and crossed
+    assert bool(pierced) == (path == 'side')
+    assert sack.contains(sack.surface(f), f, 'milk') == (path != 'touch_only')
+    assert state.entered == state.ever_entered == ({'milk'} if path == 'through' else set())
+    if path == 'through':
+        outside = deepcopy(f)
+        outside.t += state.dt
+        outside.poses['milk'][2] += .20
+        state.update(outside, row(tick+1))
+        assert state.report()['entered_through_open_mouth'] == []
+        assert state.report()['ever_entered_through_open_mouth'] == ['milk']
 
 
 def test_finger_on_facet_meeting_top_corner_can_pinch_the_edge():
@@ -47,20 +65,16 @@ def test_finger_on_facet_meeting_top_corner_can_pinch_the_edge():
     name,edge=next((n,v) for n,v in state.sack_interior.grip_edges.items() if len(v)==1)
     pos=np.array(f.poses[name][:3])+edge[0]+[0,0,.765]
     pairs=[(name,'robot:/robot0/link'+str(i)) for i in (7,8)]
-    events=[dict(event='found',actors=p,colliders=[name+'/shape_5',p[1]+'/pad'],actual_contact=True,
+    events=[dict(event='found',actors=p,colliders=[f'/World/SteadyPlay/{name}/shape_0',p[1]+'/pad'],actual_contact=True,
                  points=[{'position_world':pos.tolist()}]) for p in pairs]
-    from test_household import row
     state.update(f,row(0,pairs,events))
     assert state.last_grasp['bag']==0 and not state.wall_contacts
 
 
 def test_hand_opened_audit_latches_after_release_without_awarding_entry():
-    import json
-    from test_household import row
     scene=build('grocery');state=HouseholdState(scene,.004)
-    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
     state.update(frame(scene,0),row(0))
-    opened=frame(scene,.004);opened.poses.update(spread)
+    opened=folded_frame(scene, OPEN_DEG, .004)
     name=next(iter(scene.parameters['rim_edges']))
     state.update(opened,row(1,[('robot:/robot1/link7',name)]))
     state.update(frame(scene,.008),row(2))
@@ -71,7 +85,6 @@ def test_hand_opened_audit_latches_after_release_without_awarding_entry():
 
 def test_touching_an_already_open_rim_cannot_earn_opening_credit(monkeypatch):
     from agentbenchmark import kraft_bag
-    from test_household import row
     scene=build('grocery');state=HouseholdState(scene,.004)
     gaps=iter([.022,.0463,.0465,.0468])
     monkeypatch.setattr(kraft_bag,'opening_depth',lambda rim,width:next(gaps))
@@ -84,7 +97,6 @@ def test_touching_an_already_open_rim_cannot_earn_opening_credit(monkeypatch):
 @pytest.mark.parametrize('substeps',[2,4])
 def test_inner_contacts_keep_transient_depth_and_count_physical_duration(substeps):
     from agentbenchmark.household_evaluation import timed_report,update_contact_record
-    from test_household import row
     scene=build('grocery');dt=.004/substeps;state=HouseholdState(scene,dt)
     initial=frame(scene,0);update_contact_record(state,initial,row(0),True,substeps)
     top=max(corners(scene.mapping()['eggs'],initial.poses['eggs'])[:,2])+.765
@@ -120,115 +132,74 @@ def test_inner_contacts_keep_transient_depth_and_count_physical_duration(substep
         update_contact_record(state,f,duplicate,True,substeps)
 
 
-def test_lift_allows_finger_side_on_empty_upper_paper_but_not_second_hand_or_load_support():
-    from test_household import frame, rim_grip, row
-    scene=build('grocery')
-    for side, occupied, should_count in [('same',False,True),('other',False,False),
-                                         ('same',True,False),('base',False,False),('palm',False,False)]:
-        state=HouseholdState(scene,.004)
-        f=frame(scene)
-        for body in scene.bodies:
-            if body.name=='bag' or body.role=='paper':f.poses[body.name][2]+=.081
-        pairs,events=rim_grip(scene,f)
-        rim_actor=events[0]['actors'][0]
-        rim_point=np.array(events[0]['points'][0]['position_world'])
-        point=rim_point-[0,0,.025]
-        finger={'other':'robot:/robot1/link8','palm':'robot:/robot0/link6'}.get(side,'robot:/robot0/link8')
-        actor='bag' if side=='base' else rim_actor
-        if occupied:
-            f.poses['milk'][:3]=[f.poses['bag'][0],f.poses['bag'][1],point[2]-.765]
-        pairs.append((actor,finger))
-        events.append(dict(event='persists',actors=[actor,finger],colliders=[f'/World/{actor}/shape_1',finger+'/pad'],
-                           actual_contact=True,points=[dict(position_world=point.tolist())]))
-        state.update(f,row(0,pairs,events))
-        assert (state.lift_run>0)==should_count
+@pytest.mark.parametrize('side,occupied,should_count', [
+    ('same', False, True), ('other', False, False), ('same', True, False),
+    ('base', False, False), ('palm', False, False)])
+def test_only_rim_gripping_fingers_can_touch_empty_paper_below_the_rim(side, occupied, should_count):
+    scene = build('grocery')
+    state = HouseholdState(scene, .004)
+    f = folded_frame(scene, OPEN_DEG)
+    for name in ('bag', *scene.parameters['paper_facets']):
+        f.poses[name][2] += .081
+    pairs, events = rim_grip(scene, f)
+    actor = events[0]['actors'][0]
+    point = np.array(events[0]['points'][0]['position_world'])
+    direction = f.poses[actor][:3] + np.array([0., 0., .765]) - point
+    point += .025 * direction / np.linalg.norm(direction)
+    if occupied:
+        f.poses['milk'][:3] = f.poses['bag'][:3] + np.array([0., 0., .047])
+    if side == 'same':
+        events[1]['points'].append(dict(position_world=point.tolist()))
+    else:
+        finger = {'other': 'robot:/robot1/link8', 'palm': 'robot:/robot0/link6'}.get(side, 'robot:/robot0/link8')
+        if side == 'base':
+            actor = 'bag'
+            point = f.poses['bag'][:3] + np.array([0., 0., .765])
+        pairs.append((actor, finger))
+        events.append(dict(event='persists', actors=[actor, finger],
+                           colliders=[f'/World/SteadyPlay/{actor}/shape_0', finger+'/pad'],
+                           actual_contact=True, points=[dict(position_world=point.tolist())]))
+    state.update(f, row(0, pairs, events))
+    assert (state.lift_run > 0) == should_count
 
 
-@pytest.mark.parametrize(('native_panels','expected'), [(True,True),(False,False)])
-def test_native_can_rubs_inside_face_after_entering_the_opening(native_panels,expected):
-    scene=build('grocery')
-    if not native_panels:scene.parameters.pop('entry_protocol')
-    state=HouseholdState(scene,.004)
-    data=np.load(Path(__file__).parent/'data'/'grocery_can_grazing.npz')
-    names=list(data['names'])
-    for tick,poses in zip(data['ticks'],data['poses']):
-        f=frame(scene,tick*.004)
-        f.poses.update(dict(zip(names,poses)))
-        state.opened_by_hand=True
-        state._track_sack_entry(f,mouth(scene,f),True)
-        if tick==7663:
-            shell=state.sack_interior
-            paper=shell.paper(f);welded=shell.surface(f,paper)
-            assert shell.intersects(welded[:len(paper)],f,'can')
-            assert not shell.intersects(paper,f,'can')
-    assert ('can' in state.ever_entered) is expected
+@pytest.mark.parametrize('x,strict,total', [(.048, True, 22.), (.051, False, 22.), (.054, False, 10.)])
+def test_rim_graze_and_deep_penetration_on_otherwise_identical_descents(x, strict, total):
+    scene = build('grocery', 1001)
+    state, frames = lower_into_bag(scene, 'can', xy=(x, 0.), dt=.02)
+    sack = state.sack_interior
+    assert any(sack.intersects(sack.paper(f), f, 'can', tolerance=0.) for f in frames)
+    assert sack.contains(sack.surface(frames[-1]), frames[-1], 'can')
+    assert ('can' in state.ever_entered) is strict
+    result = finish_at_rest(state, frames, [('can', 'bag')])
+    assert result['grocery_score']['total'] == total
 
 
-def test_can_touching_open_top_then_pushed_through_gusset_is_rejected():
-    import json
-    scene=build('grocery');state=HouseholdState(scene,.004)
-    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
-    start=np.array(scene.mapping()['bag'].position);pierced=False;cap_touched=False
-    points=np.array([[.054,0,.26],[.054,0,.18],[.081,0,.17],[.081,0,.11],[0,0,.11]])
-    for tick,u in enumerate(np.linspace(0,4,401)):
-        f=frame(scene,tick*.004);f.poses.update(spread)
-        segment=min(3,int(u));a=points[segment];pos=start+a+(points[segment+1]-a)*(u-segment)
-        f.poses['can']=[*pos,1,0,0,0]
-        paper=state.sack_interior.paper(f);surface=state.sack_interior.surface(f,paper)
-        cap_touched|=state.sack_interior.intersects(surface[32:40],f,'can')
-        pierced|=state.sack_interior.intersects(paper,f,'can')
-        state.opened_by_hand=True;state._track_sack_entry(f,mouth(scene,f),True)
-    assert cap_touched and pierced and state.sack_interior.contains(surface,f,'can')
-    assert 'can' not in state.ever_entered
+@pytest.mark.parametrize('x,clear', [(.088, False), (.113, False), (.115, True)])
+def test_previous_entry_expires_only_once_the_item_clears_the_shell(x, clear):
+    scene = build('grocery', 1001)
+    state, frames = lower_into_bag(scene, 'can', dt=.02)
+    assert state.entered == {'can'}
+    move_item(state, frames, 'can', [x, .006, .031])
+    f = frames[-1]
+    sack = state.sack_interior
+    surface = sack.surface(f)
+    assert not sack.contains(surface, f, 'can')
+    assert sack.fully_outside(surface, sack.paper(f), f, 'can') is clear
+    assert ('can' in state.entered) is not clear
+    assert state.ever_entered == {'can'}
 
 
-@pytest.mark.parametrize(('excursion_x','return_through_mouth','retained'), [
-    (.070,False,True),   # The can still straddles the physical side panel.
-    (.090,False,True),   # The geometries still meet within the contact tolerance.
-    (.092,False,False),  # Completely outside, then pushed back through the side.
-    (.092,True,True),    # A new top entry restores eligibility.
-])
-def test_last_legal_entry_survives_only_until_the_item_clears_the_sack(
-        excursion_x,return_through_mouth,retained):
-    import json
-    from agentbenchmark.evaluation import Trace,evaluate
-    from test_household import rim_grip,row
-    scene=build('grocery')
-    state=HouseholdState(scene,.05)
-    spread=json.loads((Path(__file__).parent/'data'/'grocery_spread_pose.json').read_text())
-    base=np.array(spread['bag'][:3])
-    frames=[]
-    def advance(x,z,lift=False):
-        f=frame(scene,len(frames)*state.dt)
-        pairs=[];events=[]
-        if frames:
-            f.poses.update({n:q.copy() for n,q in spread.items()})
-            f.poses['can']=[*(base+[x,.006,z]),1,0,0,0]
-            pairs=[(scene.parameters['rim_nodes'][0][0],'robot:/robot1/link7')]
-        if lift:
-            for n in ['bag','can',*scene.parameters['paper_facets']]:
-                f.poses[n][2]+=.081
-            pairs,events=rim_grip(scene,f)
-        state.update(f,row(len(frames),pairs,events))
-        frames.append(f)
-
-    advance(0,.27)
-    for z in np.linspace(.27,.10,18):advance(0,z)
-    assert state.entered=={'can'} and state.ever_opened_by_hand
-    for x in np.linspace(0,excursion_x,16):advance(x,.10)
-    shell=state.sack_interior
-    paper=shell.paper(frames[-1]);closed=shell.surface(frames[-1],paper)
-    assert not shell.contains(closed,frames[-1],'can')
-    assert shell.fully_outside(closed,paper,frames[-1],'can') == (excursion_x==.092)
-    assert ('can' in state.entered)==(excursion_x!=.092)
-    for x in np.linspace(excursion_x,0,16):advance(x,.10)
-    if return_through_mouth:
-        for z in np.linspace(.10,.27,18):advance(0,z)
-        for z in np.linspace(.27,.10,18):advance(0,z)
-    decision_end=frames[-1].t+state.dt
-    for _ in range(61):advance(0,.10,lift=True)
-    report=state.report()
-    result=evaluate(scene,Trace(frames,decision_end,state.dt,'synthetic_fixture'),report)
-    assert report['ever_entered_through_open_mouth']==['can']
-    assert report['entered_through_open_mouth']==(['can'] if retained else [])
-    assert result['lift_verified'] and result['packed']==(['can'] if retained else [])
+@pytest.mark.parametrize('over_rim', [False, True])
+def test_escaped_can_needs_another_legal_top_entry(over_rim):
+    scene = build('grocery', 1001)
+    state, frames = lower_into_bag(scene, 'can', dt=.02)
+    move_item(state, frames, 'can', [.15, .006, .031])
+    assert state.ever_entered == {'can'} and not state.entered
+    if over_rim:
+        move_item(state, frames, 'can', [.15, .006, .18])
+        move_item(state, frames, 'can', [.012, .006, .18])
+    move_item(state, frames, 'can', [.012, .006, .031])
+    result = finish_at_rest(state, frames, [('can', 'bag')])
+    assert result['intact_retained'] == (['can'] if over_rim else [])
+    assert result['grocery_score']['total'] == (22. if over_rim else 16.)

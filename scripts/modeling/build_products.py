@@ -137,55 +137,6 @@ def lathe(name,profile,mat,n=96):
                 if layer[i].uv.x<.5:layer[i].uv.x+=1
     return obj
 
-def bag():
-    canvas=material('linen_canvas',(.69,.57,.38),.88,texture='rough_linen',tile=2)
-    binding=material('olive_binding',(.19,.23,.12),.85,texture='cotton_jersey',tile=4)
-    thread=material('cotton_seam',(.70,.64,.43),.85)
-    # Gusseted base, lightly pulled-in middle, weighted hem. Broad woven panels
-    # have low-amplitude diagonal strain folds anchored at handle attachments.
-    def body(u,v):
-        a=u*math.tau;z=.004+v*.139
-        w=.232+.008*v;d=.170+.010*v
-        x,y=rounded_xy(a,w,d,.009)
-        broad=abs(y)>.070
-        fold=(.0024*math.sin(8*a+v*7)+.0010*math.sin(17*a-v*11))*math.sin(math.pi*v)
-        if broad:
-            tension=sum(math.exp(-((x-s*.054)/.022)**2) for s in [-1,1])
-            y+=math.copysign(fold+.0011*tension*math.sin(v*15)*(v**2),y)
-        else:x+=math.copysign(.0018*math.sin(math.pi*v)*math.cos((y/.088)*math.pi),x)
-        z+=.0026*math.sin(a*3+.8)*v**7
-        return (x,y,z)
-    surface('gusseted_canvas_shell',192,33,body,canvas,sub=1,thickness=.0028,uv_scale=(4.1,.9),wrap=True)
-    box('reinforced_flat_base',(0,0,.002),(.23,.17,.004),binding,.0015)
-    top=[body(u,1) for u in np.linspace(0,1,193)[:-1]]
-    tube('rolled_top_binding',top,.00135,binding,3,True)
-    for offset in (-.0028,-.005):
-        tube('top_hem_stitch_'+str(offset),[(x,y,z+offset) for x,y,z in top],.00014,thread,2,True)
-    for side in [-1,1]:
-        # Handle keeps the required gripping aperture but bows naturally outward.
-        from agentbenchmark.household_geometry import bag_handle_centers
-        pts=bag_handle_centers(side).tolist()
-        # A woven flattened ribbon, with double stitched edges, not a round tube.
-        p=np.array(pts);verts=[];faces=[];uv=[]
-        for i,c in enumerate(p):
-            tangent=p[min(i+1,len(p)-1)]-p[max(i-1,0)];tangent/=np.linalg.norm(tangent)
-            normal=np.cross(tangent,[0,1,0]);normal/=np.linalg.norm(normal)
-            for j in range(9):
-                f=-1+j/4;verts.append(c+normal*f*.007+np.array([0,side*.0003*(1-f*f),0]));uv.append((j/8,i/len(p)*9))
-        for i in range(len(p)-1):
-            for j in range(8):k=i*9+j;faces.append((k,k+1,k+10,k+9))
-        mesh('woven_handle_'+str(side),verts,faces,binding,uv,1,.002)
-        for edge in [-1,1]:
-            tube(f'handle_edge_stitch_{side}_{edge}',[tuple(np.array(verts[i*9+(1 if edge<0 else 7)])+np.array([0,side*.0004,0])) for i in range(len(p))],.00015,thread,2)
-        for x in [-.055,.055]:
-            box('reinforced_handle_tab',(x,side*.093,.126),(.019,.0012,.028),binding,.001)
-            for a,b in [((x-.006,.116),(x+.006,.136)),((x+.006,.116),(x-.006,.136))]:
-                tube('cross_stitch',[(a[0],side*.094,a[1]),(b[0],side*.094,b[1])],.00014,thread,2)
-    for xside in [-1,1]:
-        for yside in [-1,1]:
-            path=[body((.125 if xside>0 and yside>0 else .375 if xside<0 and yside>0 else .625 if xside<0 else .875),v) for v in np.linspace(.02,.99,70)]
-            tube('gusset_seam',path,.0004,binding,3)
-
 def bin():
     plastic=material('sage_polypropylene',(.19,.25,.21),.46,detail='molded_polymer')
     rubber=material('soft_foot',(.032,.038,.032),.78)
@@ -323,7 +274,7 @@ def preview(name,out,focus=None,azimuth=0.):
     bpy.ops.render.render(write_still=True)
     for obj in set(bpy.context.scene.objects)-original_objects:bpy.data.objects.remove(obj,do_unlink=True)
 
-BUILDERS={'bag':bag,'bin':bin,'dustpan':dustpan,'brush':brush,'cloth':cloth}
+BUILDERS={'bin':bin,'dustpan':dustpan,'brush':brush,'cloth':cloth}
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ASSETS/'models');parser.add_argument('--source-output',type=Path);parser.add_argument('--preview-output',type=Path);parser.add_argument('--asset',choices=BUILDERS)
