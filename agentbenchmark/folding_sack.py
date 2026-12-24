@@ -139,7 +139,7 @@ def build_sack():
         opening_protocol='finger-started-fold-motion-v2', opening_coast_s=.15,
         entry_protocol='native-paper-center-through-mouth-v3',
         lift_contact_protocol='pinched-rim-continuous-load-v3',
-        score_protocol='folded-grocery-progress-v1')
+        score_protocol='folded-grocery-contact-load-v2')
 
 
 def filter_seams(stage, scene):

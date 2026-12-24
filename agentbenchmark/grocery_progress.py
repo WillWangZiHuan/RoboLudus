@@ -3,7 +3,7 @@
 The strict whole-object and final-lift checks remain separate diagnostics.
 These measurements never enter a policy observation.
 """
-from collections import deque
+from collections import Counter, deque
 import math
 
 import numpy as np
@@ -11,6 +11,50 @@ import numpy as np
 from .evaluation import window
 from .geometry import corners, rotation
 from .kraft_bag import SackInterior
+
+
+def vertical_impulses(events, items):
+    """Signed vertical impulse on each parcel by source, in N s."""
+    from .household_evaluation import actor
+    loads = {name: Counter() for name in items}
+    for event in events:
+        if not event.get('actual_contact') or event['event'] == 'lost':
+            continue
+        a, b = map(actor, event['actors'])
+        if a not in loads and b not in loads:
+            continue
+        # The recorded impulse acts on actor zero. Actor one gets its opposite.
+        impulse = sum(p['impulse_Ns'][2] for p in event['points'])
+        if not math.isfinite(impulse):
+            raise ValueError('Non-finite grocery contact impulse')
+        if a in loads:
+            loads[a][b] += impulse
+        if b in loads:
+            loads[b][a] -= impulse
+    return loads
+
+
+def supported_items(loads):
+    """Follow positive net support from the bag through any stacked parcels."""
+    supported = set()
+    pending = {}
+    for name, forces in loads.items():
+        # Ignore roundoff left after removal of old samples from the window.
+        if sum(forces.values()) <= 1e-12:
+            continue
+        parents = {k for k, impulse in forces.items() if impulse > 1e-12}
+        sources = {k for k in parents if k == 'bag' or k.startswith('paper_')}
+        if parents - sources - loads.keys():
+            continue  # External support, including a parcel outside the bag.
+        if sources:
+            supported.add(name)
+        else:
+            pending[name] = parents
+    while added := {k for k, parents in pending.items() if parents & supported}:
+        supported.update(added)
+        for name in added:
+            del pending[name]
+    return supported
 
 
 class PackingProgress:
@@ -37,7 +81,7 @@ class PackingProgress:
         self.released_ticks.pop(name, None)
         self.lifts.pop(name, None)
 
-    def step(self, frame, state, pairs, rim, gap, bottom, tilt_cos, pinch_clear, decision):
+    def step(self, frame, state, pairs, rim, gap, bottom, tilt_cos, pinch_clear, decision, events):
         if decision:
             self.last_command = state.count
         if state.opened_by_hand and gap >= .10:
@@ -58,6 +102,7 @@ class PackingProgress:
         axes = rotation(frame.poses['bag'][3:])
         high = rim[:,2].max()
         paper = surface = None
+        eligible = set()
         for name in self.p['items']:
             pos = np.asarray(frame.poses[name][:3])
             if name not in self.inside:
@@ -105,14 +150,31 @@ class PackingProgress:
                     math.radians(self.p['maximum_tilt_degrees'])):
                 self.lifts.pop(name, None)
                 continue
+            eligible.add(name)
+        if eligible:
             height = min(1., float(bottom / self.p['lift_height_m'])) if pinch_clear else 0.
-            history, total = self.lifts.get(name, (deque(), 0.))
-            history.append(height)
+            self._weigh(eligible, height, events)
+
+    def _weigh(self, eligible, height, events):
+        # Integrate contact impulses over the same window as height. Individual
+        # solver substeps can have zero load even while the bag is suspended.
+        impulses = vertical_impulses(events if height else (), eligible)
+        loads = {}
+        for name in eligible:
+            history, total, forces = self.lifts.get(name, (deque(), 0., Counter()))
+            history.append((height, impulses[name]))
             total += height
+            forces.update(impulses[name])
             if len(history) > self.hold_ticks:
-                total -= history.popleft()
-            self.lifts[name] = history, total
-            self.best[name] = max(self.best.get(name,0.), min(1., total/self.hold_ticks))
+                old_height, old_impulses = history.popleft()
+                total -= old_height
+                forces.subtract(old_impulses)
+            self.lifts[name] = history, total, forces
+            loads[name] = forces
+            self.best.setdefault(name, 0.)
+        for name in supported_items(loads):
+            fraction = self.lifts[name][1] / self.hold_ticks
+            self.best[name] = max(self.best[name], min(1., fraction))
 
     def report(self):
         return dict(usable_open_s=self.peak_open*self.dt, seated_through_mouth=sorted(self.entered),

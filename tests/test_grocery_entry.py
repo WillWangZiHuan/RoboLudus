@@ -133,9 +133,9 @@ def test_inner_contacts_keep_transient_depth_and_count_physical_duration(substep
 
 
 @pytest.mark.parametrize('side,occupied,should_count', [
-    ('same', False, True), ('other', False, False), ('same', True, False),
+    ('same', False, True), ('other', False, False), ('same', True, True),
     ('base', False, False), ('palm', False, False)])
-def test_only_rim_gripping_fingers_can_touch_empty_paper_below_the_rim(side, occupied, should_count):
+def test_only_rim_gripping_fingers_can_touch_the_wall_below_the_rim(side, occupied, should_count):
     scene = build('grocery')
     state = HouseholdState(scene, .004)
     f = folded_frame(scene, OPEN_DEG)

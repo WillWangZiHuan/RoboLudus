@@ -16,7 +16,7 @@ from agentbenchmark.household_scenes import grocery
 from agentbenchmark.initialization import setup_failures
 from agentbenchmark.kraft_bag import SackInterior, mouth, opening_depth
 from scripts.check_seeded_layouts import authored_layout_digest
-from test_household import frame, grip, row, rim_grip
+from test_household import frame, grip, loaded_rim_grip, row, rim_grip
 
 
 OPEN_DEG = 76.  # Stable unloaded opening. The paper can flex farther under load.
@@ -243,7 +243,7 @@ def test_ordered_entries_and_releases_reach_the_scorer(lift):
         if lift and tick <= 8:
             for name in ('bag', *PANELS, *PACKING_MM):
                 f.poses[name][2] += .01
-        pairs, events = rim_grip(s, f) if lift else ([], [])
+        pairs, events = loaded_rim_grip(s, f, supports) if lift else ([], [])
         record(f, pairs, events, decision=tick <= 8)
     trace = Trace(frames, frames[-61].t, dt, 'synthetic_fixture')
     result = evaluate(s, trace, state.report())

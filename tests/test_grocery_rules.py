@@ -64,7 +64,7 @@ def test_scorecards_sum_without_extra_bonuses(count, lifted, expected):
     card = score(data)
     assert data == original
     assert json.loads(json.dumps(card, allow_nan=False)) == card
-    assert card['version'] == VERSION == 'folded-grocery-progress-v1'
+    assert card['version'] == VERSION == 'folded-grocery-contact-load-v2'
     assert card['total'] == expected and card['completion_credit'] == 0.
     stages = card['stages']
     assert [s['name'] for s in stages] == ['opening', *ITEMS]

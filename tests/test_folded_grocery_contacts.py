@@ -73,6 +73,12 @@ def test_tilted_carton_inside_real_cap_above_distant_gusset_tip():
     assert state.report()['entered_through_open_mouth'] == ['milk']
 
 
+def add_support(pairs, events, item, impulse=.01):
+    pairs.append((item, 'bag'))
+    events.append(dict(actors=[item, 'bag'], event='persists', actual_contact=True,
+                       points=[dict(impulse_Ns=[0., 0., impulse])]))
+
+
 def hold_aloft(state, frames, ticks, contact='pinch', *, decision=True, height=.081):
     """Supply a real rim pinch, a release or a manifold with a speculative rim point."""
     f = deepcopy(frames[-1])
@@ -102,6 +108,8 @@ def hold_aloft(state, frames, ticks, contact='pinch', *, decision=True, height=.
                 point['impulse_Ns'] = [0., 0., 0.]
     if contact == 'no_pairs':
         pairs, events = [], []
+    if contact not in ('no_pairs', 'release', 'unsupported'):
+        add_support(pairs, events, 'can')
     if contact == 'support_cargo':
         pairs.append(('can', 'robot:/robot1/link7'))
     for i in range(ticks):
@@ -170,7 +178,7 @@ def test_only_loaded_or_overlapping_rim_points_establish_a_pinch(kind):
 @pytest.mark.parametrize('case', [
     'opposed', 'opposed_swapped', 'same_direction', 'speculative',
     'both_deep', 'far_along_edge', 'tall_cargo'])
-def test_offset_rim_pinch_requires_opposed_loads_and_clearance_above_cargo(case):
+def test_offset_rim_pinch_accepts_tall_cargo_with_bag_support(case):
     """Two fingertips can press opposite faces at different depths below the rim."""
     scene = grocery(1001)
     cargo = 'milk' if case == 'tall_cargo' else 'can'
@@ -204,7 +212,8 @@ def test_offset_rim_pinch_requires_opposed_loads_and_clearance_above_cargo(case)
         events[1]['points'][0].update(separation_m=.0002, impulse_Ns=[0., 0., 0.])
         pairs.pop()
 
-    # The deeper pad clears a can but reaches below the top of an upright carton.
+    # A tall carton can extend above the contact on the outside of the paper.
+    add_support(pairs, events, cargo)
     decision_end = frames[-1].t
     for _ in range(150):
         sample = deepcopy(f)
@@ -213,7 +222,7 @@ def test_offset_rim_pinch_requires_opposed_loads_and_clearance_above_cargo(case)
         frames.append(sample)
     report = state.report()
     result = evaluate(scene, Trace(frames, decision_end, state.dt, 'synthetic_fixture'), report)
-    valid = case in ('opposed', 'opposed_swapped')
+    valid = case in ('opposed', 'opposed_swapped', 'tall_cargo')
     assert report['final_lift_seconds'] == pytest.approx(3. if valid else 0.)
     assert result['intact_retained'] == [cargo]
     assert result['lift_verified'] is valid
@@ -491,3 +500,39 @@ def test_last_drop_can_finish_only_within_the_terminal_grace_period(crossing_tic
     result = evaluate(scene, Trace(frames, state.dt, state.dt, 'synthetic_fixture'), state.report())
     assert not result['intact_retained']
     assert result['grocery_score']['total'] == total
+
+
+@pytest.mark.parametrize('contact', ['unsupported', 'support_cargo', 'overlap_only'])
+def test_height_alone_never_earns_lift_credit(contact):
+    state, frames = lower_into_bag(grocery(1001), 'can', dt=.02)
+    hold_aloft(state, frames, 30, contact)
+    assert not state.report()['packing_progress']['supported_lift_fraction'].get('can', 0.)
+
+
+def test_support_follows_net_vertical_impulses_through_stacked_items():
+    from agentbenchmark.grocery_progress import supported_items, vertical_impulses
+
+    def event(a, b, z):
+        return dict(actors=[a, b], event='persists', actual_contact=True,
+                    points=[dict(impulse_Ns=[0., 0., z])])
+
+    events = [event('bag', 'can', -.012), event('eggs', 'can', .004),
+              event('paper_right', 'apple', -.003), event('milk', 'table', .005),
+              dict(event('pasta', 'bag', .005), actual_contact=False)]
+    items = {'can', 'eggs', 'apple', 'milk', 'pasta'}
+    assert supported_items(vertical_impulses(events, items)) == {'can', 'eggs', 'apple'}
+    events.append(event('bag', 'can', .012))
+    assert supported_items(vertical_impulses(events, items)) == {'apple'}
+
+
+def test_load_window_drops_expired_impulses():
+    state, _ = lower_into_bag(grocery(1001), 'can', dt=.02)
+    packing = state.packing
+    events = []
+    add_support([], events, 'can')
+    packing._weigh({'can'}, .5, events)
+    for _ in range(packing.hold_ticks - 1):
+        packing._weigh({'can'}, .5, [])
+    assert packing.best['can'] == pytest.approx(.5)
+    packing._weigh({'can'}, 1., [])
+    assert packing.best['can'] == pytest.approx(.5)
