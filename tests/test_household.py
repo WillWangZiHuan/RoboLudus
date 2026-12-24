@@ -31,6 +31,21 @@ def rim_grip(scene,f,rim=True):
     return grip(name),events
 
 
+def loaded_rim_grip(scene, f, supports):
+    """Give the synthetic two-layer stack actual pad and parcel impulses."""
+    pairs, events = rim_grip(scene, f)
+    for event, force in zip(events, (.001, -.001)):
+        event['points'][0]['impulse_Ns'] = [force, 0., 0.]
+    for item, parent in supports:
+        # The can also carries the carton above it.
+        z = .002 if item == 'can' else .001
+        point = np.asarray(f.poses[item][:3]) + [0., 0., .765]
+        events.append(dict(event='persists', actors=[item, parent], actual_contact=True,
+                           points=[dict(position_world=point.tolist(), normal_world=[0., 0., 1.],
+                                        impulse_Ns=[0., 0., z])]))
+    return pairs, events
+
+
 
 @pytest.mark.parametrize('task',NAMES)
 def test_scene_seed_geometry_mass_and_no_initial_reward(task):
@@ -360,7 +375,7 @@ def test_kraft_bag_top_entry_and_two_layer_pack(hand,open_mouth,expected):
         if tick >= 70:
             for name in ('bag', *PANELS, *PACKING_MM):
                 f.poses[name][2] += .08
-            held, events = rim_grip(scene, f)
+            held, events = loaded_rim_grip(scene, f, pairs)
             pairs.extend(held)
         trace.frames.append(f)
         rows.append(row(tick, pairs, events))
