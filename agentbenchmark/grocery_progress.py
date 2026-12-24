@@ -36,20 +36,27 @@ def vertical_impulses(events, items):
 
 def supported_items(loads):
     """Follow positive net support from the bag through any stacked parcels."""
+    def bag_part(name):
+        return name == 'bag' or name.startswith('paper_')
+
+    parents = {name: {k for k, impulse in forces.items() if impulse > 1e-12}
+               for name, forces in loads.items()}
+    # External support travels through a stack, including where a second
+    # path leads to the bag. Do not disqualify unrelated parcels.
+    external = {k for sources in parents.values() for k in sources
+                if not bag_part(k) and k not in loads}
+    while added := {k for k, sources in parents.items() if k not in external and sources & external}:
+        external.update(added)
     supported = set()
     pending = {}
     for name, forces in loads.items():
         # Ignore roundoff left after removal of old samples from the window.
-        if sum(forces.values()) <= 1e-12:
+        if name in external or sum(forces.values()) <= 1e-12:
             continue
-        parents = {k for k, impulse in forces.items() if impulse > 1e-12}
-        sources = {k for k in parents if k == 'bag' or k.startswith('paper_')}
-        if parents - sources - loads.keys():
-            continue  # External support, including a parcel outside the bag.
-        if sources:
+        if any(bag_part(k) for k in parents[name]):
             supported.add(name)
         else:
-            pending[name] = parents
+            pending[name] = parents[name]
     while added := {k for k, parents in pending.items() if parents & supported}:
         supported.update(added)
         for name in added:
@@ -63,6 +70,7 @@ class PackingProgress:
     def __init__(self, scene, sack, dt):
         self.p = scene.parameters
         self.sack = sack
+        self.bag_parts = {'bag', *self.p['paper_facets']}
         self.dt = dt
         self.open_ticks = self.peak_open = 0
         self.last_command = -math.inf
@@ -148,29 +156,43 @@ class PackingProgress:
             # of a 7 cm lift. Brief contact jitter costs only the missing samples.
             if unsupported or bottom <= .001 or tilt_cos < math.cos(
                     math.radians(self.p['maximum_tilt_degrees'])):
-                self.lifts.pop(name, None)
                 continue
             eligible.add(name)
-        if eligible:
+        if eligible or self.lifts:
             height = min(1., float(bottom / self.p['lift_height_m'])) if pinch_clear else 0.
             self._weigh(eligible, height, events)
 
     def _weigh(self, eligible, height, events):
         # Integrate contact impulses over the same window as height. Individual
         # solver substeps can have zero load even while the bag is suspended.
-        impulses = vertical_impulses(events if height else (), eligible)
+        impulses = vertical_impulses(events, eligible | self.bag_parts) if eligible and height else {}
+        # A parcel outside the bag can prop up the floor or the paper even
+        # when the pads touch the rim. Only upward support invalidates a sample.
+        if impulses and any(value > 1e-12 and source not in eligible and source not in self.bag_parts
+                            and not source.startswith('robot:')
+                            for part in self.bag_parts for source, value in impulses[part].items()):
+            height = 0.
         loads = {}
-        for name in eligible:
+        # Keep the half-second clock running through invalid samples, using
+        # zero for their contribution. Leaving the bag still ends the window.
+        for name in eligible | self.lifts.keys():
             history, total, forces = self.lifts.get(name, (deque(), 0., Counter()))
-            history.append((height, impulses[name]))
-            total += height
-            forces.update(impulses[name])
+            sample = height if name in eligible else 0.
+            row = impulses[name] if sample else {}
+            # Record eligibility when the impulse happened. A parcel that
+            # enters later cannot retroactively support an earlier lift.
+            for source in (row.keys() & self.p['items']) - eligible:
+                row['outside:' + source] = row.pop(source)
+            history.append((sample, row))
+            total += sample
+            forces.update(row)
             if len(history) > self.hold_ticks:
                 old_height, old_impulses = history.popleft()
                 total -= old_height
                 forces.subtract(old_impulses)
             self.lifts[name] = history, total, forces
-            loads[name] = forces
+            if name in eligible:
+                loads[name] = forces
             self.best.setdefault(name, 0.)
         for name in supported_items(loads):
             fraction = self.lifts[name][1] / self.hold_ticks

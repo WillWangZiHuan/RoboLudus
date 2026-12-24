@@ -389,10 +389,11 @@ def test_released_can_gets_retention_and_proportional_lift_credit(height, total,
     assert result['grocery_score']['total'] == total
 
 
-def test_one_missing_contact_sample_costs_only_its_share_of_a_half_second_lift():
+@pytest.mark.parametrize('gap', ['release', 'support_cargo', 'overlap_only'])
+def test_one_missing_contact_sample_costs_only_its_share_of_a_half_second_lift(gap):
     state, frames = lower_into_bag(grocery(1001), 'can')
     hold_aloft(state, frames, 25)
-    hold_aloft(state, frames, 1, 'release')
+    hold_aloft(state, frames, 1, gap)
     hold_aloft(state, frames, 24)
     hold_aloft(state, frames, 1, 'release', height=.001)
     result = finish_at_rest(state, frames, [('can', 'bag')])
@@ -536,3 +537,80 @@ def test_load_window_drops_expired_impulses():
     assert packing.best['can'] == pytest.approx(.5)
     packing._weigh({'can'}, 1., [])
     assert packing.best['can'] == pytest.approx(.5)
+
+
+@pytest.mark.parametrize('fresh', [0, 1, 2])
+def test_sleeping_pad_pairs_do_not_repeat_previous_impulses(fresh):
+    state, frames = lower_into_bag(grocery(1001), 'can', dt=.02)
+    hold_aloft(state, frames, 1)
+    for _ in range(24):
+        f = deepcopy(frames[-1])
+        f.t = len(frames) * state.dt
+        # PhysX can keep a touching pair without a new impulse in this substep.
+        pairs, pads = rim_grip(state.scene, f)
+        events = pads[:fresh]
+        for event, force in zip(events, (.001, -.001)):
+            event['points'][0]['impulse_Ns'] = [force, 0., 0.]
+        add_support(pairs, events, 'can')
+        state.update(f, row(len(frames), pairs, events))
+        frames.append(f)
+    fraction = state.report()['packing_progress']['supported_lift_fraction']
+    assert fraction['can'] == pytest.approx(1. if fresh == 2 else 1/25)
+
+
+def test_measured_forces_must_belong_to_the_grip_that_passed_geometry():
+    state, frames = lower_into_bag(grocery(1001), 'can', dt=.02)
+    hold_aloft(state, frames, 1, 'no_pairs')
+    f = deepcopy(frames[-1])
+    f.t = len(frames) * state.dt
+    pairs, pads = rim_grip(state.scene, f)
+    for pad, sign in zip(pads, (-1, 1)):
+        # The unloaded tips overlap at the rim. Both loads are far apart.
+        pt, = pad['points']
+        pt.update(impulse_Ns=[0., 0., 0.], separation_m=-.0001)
+        xyz = np.asarray(pt['position_world']) + [sign*.025, 0., 0.]
+        pad['points'].append(dict(position_world=xyz.tolist(), impulse_Ns=[0., .001*sign, 0.]))
+    add_support(pairs, pads, 'can')
+    state.update(f, row(len(frames), pairs, pads))
+    assert not state.report()['packing_progress']['supported_lift_fraction']['can']
+
+
+def test_external_load_propagates_only_to_the_stack_it_supports():
+    from agentbenchmark.grocery_progress import supported_items
+
+    loads = {'milk': {'table': .040, 'can': -.010},
+             'can': {'milk': .010, 'bag': .010, 'eggs': -.005},
+             'eggs': {'can': .005}, 'apple': {'paper_back': .010}}
+    assert supported_items(loads) == {'apple'}
+    loads['milk']['bag'] = loads['milk'].pop('table')
+    assert supported_items(loads) == set(loads)
+
+
+def test_bag_resting_on_an_outside_parcel_cannot_claim_a_lift():
+    state, _ = lower_into_bag(grocery(1001), 'can', dt=.02)
+    packing = state.packing
+    events = []
+    add_support([], events, 'can')
+    add_support([], events, 'milk', impulse=-.015)  # Milk underneath pushes the floor up.
+    for _ in range(packing.hold_ticks):
+        packing._weigh({'can'}, 1., events)
+    assert packing.best['can'] == 0.
+    for _ in range(packing.hold_ticks):
+        packing._weigh({'can'}, 1., events[:1])
+    assert packing.best['can'] == 1.
+
+
+def test_later_entry_does_not_turn_past_external_support_into_bag_support():
+    state, _ = lower_into_bag(grocery(1001), 'can', dt=.02)
+    packing = state.packing
+    outside = dict(actors=['can', 'milk'], event='persists', actual_contact=True,
+                   points=[dict(impulse_Ns=[0., 0., .005])])
+    floor = []
+    add_support([], floor, 'milk')
+    packing._weigh({'can'}, 1., [outside])
+    packing._weigh({'can', 'milk'}, 1., floor)
+    assert packing.best['can'] == 0.
+    # Once both parcels are inside, the same stack must earn credit.
+    for _ in range(packing.hold_ticks):
+        packing._weigh({'can', 'milk'}, 1., [outside, *floor])
+    assert packing.best['can'] == packing.best['milk'] == 1.

@@ -210,20 +210,22 @@ class HouseholdState:
                 self.entered.add(name)
                 self.ever_entered.add(name)
 
-    def _offset_pinch(self):
-        """A pad can load its top corner while its mate loads a lower corner."""
+    def _loaded_pinch(self):
+        """Test the actual pair of loaded pads against the two accepted grip geometries."""
         for (left, sheet, _), a in self.edge_loads.items():
             if not left.endswith('/link7'):
                 continue
             for (right, other, _), b in self.edge_loads.items():
-                if sheet != other or right != left[:-1]+'8':
+                if right != left[:-1]+'8':
                     continue
                 for x, u, near in a:
                     for y, v, opposite_near in b:
-                        # At least one loaded point is on the rim. Both fingers
-                        # press the same sheet in opposing directions within a pad span.
-                        if ((near or opposite_near) and u @ v <= -.95
-                                and np.linalg.norm(x - y) <= .022):
+                        distance = np.linalg.norm(x - y)
+                        if near and opposite_near and distance <= .012:
+                            return True
+                        # An offset grip must press opposite faces of the same sheet.
+                        if (sheet == other and (near or opposite_near)
+                                and u @ v <= -.95 and distance <= .022):
                             return True
         return False
 
@@ -237,13 +239,6 @@ class HouseholdState:
                 return False
         return True
 
-    def _loaded_pinch(self):
-        """Require measured impulses on both pads of the same rim grip."""
-        loaded = {finger for finger, _, _ in self.edge_loads}
-        return any(finger.endswith(('/link7', '/link8'))
-                   and finger[:-1]+'7' in loaded and finger[:-1]+'8' in loaded
-                   for finger, _, _ in self.rim_contact_points)
-
     def update(self,frame,row,decision=True):
         if row['tick']!=self.count or row['monitor_ready'] is not True:
             raise ValueError('Incomplete household contact coverage')
@@ -254,6 +249,8 @@ class HouseholdState:
         for pair in pairs:self.touches[pair]=self.touches.get(pair,0)+1
         def touching(a,b):return tuple(sorted((a,b))) in pairs
         def violation(rule,target):self.violations.setdefault((rule,target),{'tick':self.count,'rule':rule,'target':target})
+        # Sleeping pairs can persist, but the previous substep's impulse cannot.
+        self.edge_loads.clear()
         for event in row.get('events',[]):
             names=[actor(n) for n in event['actors']]
             paper=next((i for i,n in enumerate(names) if n=='bag' or n.startswith('paper_')),None)
@@ -286,11 +283,10 @@ class HouseholdState:
                 near = depths <= .018
                 is_grip=bool(near.any())
                 if is_grip:self.rim_contact_points[key]=positions[near]
-                # Use measured force on both pads, never predicted manifold
-                # points. Keep deeper contacts for the cargo clearance check.
+                # World positions allow a near grip across an adjacent seam.
                 if finger.endswith(('/link7', '/link8')):
                     loads = []
-                    for point, xyz, depth, on_rim in zip(points, pts, depths, near):
+                    for point, xyz, depth, on_rim in zip(points, positions, depths, near):
                         impulse = np.asarray(point.get('impulse_Ns', ()), dtype=float)
                         if depth > .025 or impulse.shape != (3,):
                             continue
@@ -311,6 +307,7 @@ class HouseholdState:
                 self.rim_contact_points.pop(key, None)
                 self.contact_below_rim.pop(key, None)
                 self.edge_loads.pop(key, None)
+        loaded_pinch = self._loaded_pinch()
         for name in ('cloth','brush','dustpan','bag'):
             fingers={n for pair in pairs if name in pair for n in pair if n.startswith('robot:')}
             if name=='bag':fingers={key[0] for key in self.handle_contacts}
@@ -320,7 +317,7 @@ class HouseholdState:
                           for (left,*_),a in self.rim_contact_points.items() if left.endswith('/link7')
                           for (right,*_),b in self.rim_contact_points.items() if right==left[:-1]+'8')
                 if not pinch:
-                    if self._offset_pinch():
+                    if loaded_pinch:
                         self.last_grasp[name] = self.count
                     continue
             if opposing_fingers(fingers):self.last_grasp[name]=self.count
@@ -371,7 +368,7 @@ class HouseholdState:
             if no_hands and (lifted or pinched):
                 no_hands = self._rim_contacts_only()
             self._track_lift(frame, lifted and no_hands)
-            clear = no_hands and pinched and self._loaded_pinch()
+            clear = no_hands and pinched and loaded_pinch
             self.packing.step(frame, self, pairs, rim, gap, bottom, R[2,2], clear, decision,
                               row.get('events', ()))
             self._track_cargo(frame, pairs, decision)
