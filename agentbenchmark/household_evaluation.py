@@ -227,29 +227,22 @@ class HouseholdState:
                             return True
         return False
 
-    def _clear_of_cargo(self, frame, rim):
-        """The side of a rim-gripping fingertip may brush empty paper above the load."""
-        if not self.contact_below_rim:
-            return True
+    def _rim_contacts_only(self):
+        """A rim-gripping pad may touch the outside wall alongside tall cargo."""
         touching_rim = {finger.rsplit('/',1)[0] for finger,_,_ in self.rim_contact_points
                         if finger.endswith(('/link7','/link8'))}
-        lowest = math.inf
         for (finger,_,_), (panel, points) in self.contact_below_rim.items():
             if (not finger.endswith(('/link7','/link8')) or finger.rsplit('/',1)[0] not in touching_rim
                     or panel not in self.sack_interior.grip_edges or not len(points)):
                 return False
-            pose = frame.poses[panel]
-            world = points @ rotation(pose[3:]).T + pose[:3]
-            lowest = min(lowest, local(frame,'bag',world)[:,2].min())
-        half = np.asarray(self.scene.parameters['bag_inner_xy_m'])/2
-        lo = np.minimum(rim[:,:2].min(axis=0), -half)
-        hi = np.maximum(rim[:,:2].max(axis=0), half)
-        for name in self.scene.parameters['items']:
-            pts = local(frame,'bag',corners(self.sack_interior.bodies[name],frame.poses[name]))
-            overlaps = np.all(pts[:,:2].max(axis=0)>=lo) and np.all(pts[:,:2].min(axis=0)<=hi)
-            if overlaps and pts[:,2].max() >= lowest:
-                return False
         return True
+
+    def _loaded_pinch(self):
+        """Require measured impulses on both pads of the same rim grip."""
+        loaded = {finger for finger, _, _ in self.edge_loads}
+        return any(finger.endswith(('/link7', '/link8'))
+                   and finger[:-1]+'7' in loaded and finger[:-1]+'8' in loaded
+                   for finger, _, _ in self.rim_contact_points)
 
     def update(self,frame,row,decision=True):
         if row['tick']!=self.count or row['monitor_ready'] is not True:
@@ -374,13 +367,13 @@ class HouseholdState:
             self._track_fold(gap, hand, decision, row.get('events', ()))
             self.previous_gap=gap
             self._track_sack_entry(frame,rim,decision)
-            if lifted and no_hands:
-                no_hands=self._clear_of_cargo(frame,rim)
+            pinched = self.last_grasp.get('bag') == self.count
+            if no_hands and (lifted or pinched):
+                no_hands = self._rim_contacts_only()
             self._track_lift(frame, lifted and no_hands)
-            clear = no_hands and self.last_grasp.get('bag') == self.count
-            if clear and not lifted:
-                clear = self._clear_of_cargo(frame,rim)
-            self.packing.step(frame,self,pairs,rim,gap,bottom,R[2,2],clear,decision)
+            clear = no_hands and pinched and self._loaded_pinch()
+            self.packing.step(frame, self, pairs, rim, gap, bottom, R[2,2], clear, decision,
+                              row.get('events', ()))
             self._track_cargo(frame, pairs, decision)
         elif self.scene.task=='sweep':
             for pair in pairs:

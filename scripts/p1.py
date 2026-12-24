@@ -34,11 +34,11 @@ TITLES = {
     "bins": "Water levels",
     "pendulums": "Pendulum sync"
 }
-ID = "roboludus-eval-2.2-en-grocery-1"
+ID = "roboludus-eval-2.2-en-grocery-2"
 DIRECTORY = ROOT / "configs/p1"
 PROTOCOL = ROOT / "PROTOCOL.md"
 SCORER = DIRECTORY / "reference/score_revised.py"
-PROTOCOL_SHA = "01e274bce0a2b06b66a6618fddcca724e3af6b42eed3b8ee5d2554eac85f2c09"
+PROTOCOL_SHA = "14a8958abb7a4d6ef6eba47fd94163b44712bc07b11b7475b1905d46fc3669b1"
 PROMPT_SHA = "812a34f764ef020d1c0fe36e8a0ac6a25a625947c701d059be70dda8ff0ec084"
 SCORER_SHA = "e5d5d916458e170edfc3f1429126b96f08db22e9f2f205ca0509e7e4d943741e"
 

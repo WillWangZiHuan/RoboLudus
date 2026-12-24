@@ -1213,7 +1213,7 @@
     "opening_coast_s": 0.15,
     "entry_protocol": "native-paper-center-through-mouth-v3",
     "lift_contact_protocol": "pinched-rim-continuous-load-v3",
-    "score_protocol": "folded-grocery-progress-v1",
+    "score_protocol": "folded-grocery-contact-load-v2",
     "paper_solver_iterations": [
       255,
       64

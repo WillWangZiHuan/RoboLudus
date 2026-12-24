@@ -3,7 +3,7 @@ from decimal import Context, Decimal, ROUND_HALF_UP, localcontext
 from sys import float_info
 
 
-VERSION = 'folded-grocery-progress-v1'
+VERSION = 'folded-grocery-contact-load-v2'
 _ITEMS = ('milk', 'can', 'pasta', 'apple', 'eggs')
 _FIELDS = frozenset(('hand_opened', 'usable_open_s', 'picked_up', 'entered',
                      'retained_fraction', 'lift_fraction', 'egg_broken'))

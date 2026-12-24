@@ -1,12 +1,12 @@
 # RoboLudus evaluation protocol 2.2 · English
 
-The main condition is `P1` under `roboludus-eval-2.2-en-grocery-1`. Each of six deployments runs one independent episode per task, for 120 primary episodes. Use the first valid completion for each deployment, task, opening and condition.
+The main condition is `P1` under `roboludus-eval-2.2-en-grocery-2`. Each of six deployments runs one independent episode per task, for 120 primary episodes. Use the first valid completion for each deployment, task, opening and condition.
 
 ## Setup
 
 Use Isaac Sim 5.1.0.0, RoboDojo commit `c639beb77097bdc15ac7553260c338bedf450802` and a 0.004 s physics step. Lock the simulator source, dependencies, cameras, controller, physical parameters, assets and initialization for the batch. Record GPU, driver, concurrency and memory failures. Keep rendering and physics settings identical across hardware.
 
-Use the [frozen scenes](configs/p1/manifest.json). The manifest SHA-256 is `b414cd9b46901ac897e18fea918c1f8356b99440092dcd986a3233f3d39917c6`. Verify task, seed, raw file and layout digests. For the layout digest, remove only `parameters.seed` from a copy, serialize with `json.dumps(scene, sort_keys=True, allow_nan=False, separators=(',', ':'))` and hash the UTF-8 bytes with SHA-256. Check placement and stability after initialization.
+Use the [frozen scenes](configs/p1/manifest.json). The manifest SHA-256 is `a60c57be440f14cfa5c8d7c33a1259b23eb1dccdd0f751fc55ab94a19dfe4a7a`. Verify task, seed, raw file and layout digests. For the layout digest, remove only `parameters.seed` from a copy, serialize with `json.dumps(scene, sort_keys=True, allow_nan=False, separators=(',', ':'))` and hash the UTF-8 bytes with SHA-256. Check placement and stability after initialization.
 
 ## Tasks
 
@@ -102,6 +102,8 @@ Use the folded bag and the corresponding score sheet for task 07. Keep episodes 
 * **Preparation S (B49)** earns 2 units for opening the bag by hand and sustaining at least 10 cm of effective opening depth for 0.5 seconds, or for a verified entry. A brief hand opening or a verified pickup earns 1 unit. Otherwise use 0. A fingertip must start the opening, which may coast along the folds for up to 0.15 seconds. A hand arriving after the mouth has opened cannot earn this credit.
 * **Intact entries E (B47)** counts each intact item once. Its center must cross the open rim from above. The item must either fit completely inside or remain centered inside without hand or table support for 0.2 seconds. Allow up to 4 mm of incidental paper contact on the latter path. Passing through the walls or bottom does not count.
 * **Retention and lift R (B48)** sums $r_i(1+l_i)$ over those entries. Require release, a center inside the bag and at most 1 cm of motion relative to the bag over the final 0.5 seconds. Otherwise set $r_i=0$. For the minimum enclosed fraction $f_i$ in that window, use $r_i=\min(1,\max(0,4f_i-2))$. The lift fraction $l_i$ is the best 0.5-second average of the bag bottom height divided by 7 cm, clipped to [0, 1]. Count only samples with a two-finger rim pinch, no hand support of the load and tilt within 20 degrees. Give missing samples zero weight in the sum and keep the full window as denominator.
+
+For lift credit, both pads of a rim grip must exert a measured impulse. A fingertip touching the outside of the paper may sit below the top of a parcel. Direct hand contact with any parcel invalidates that sample. For each candidate window, sum signed vertical contact impulses on each eligible parcel over the counted samples. Require positive net upward contact impulse and a support path from the bag floor or paper, possibly through other eligible parcels. External support cannot earn lift credit.
 
 The score is $5S+6(E+R)$ out of 100. One intact item resting inside earns 22 points including the opening. Two earn 34. Full lifts bring those scores to 28 and 46. A lost item keeps its entry credit. A broken egg carton earns zero for that carton alone. The native whole-item count and one-second final lift remain separate completion checks.
 
