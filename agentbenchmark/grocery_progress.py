@@ -100,11 +100,18 @@ class PackingProgress:
         # A small placement error changes only this parcel's credit. Permit
         # the last released item to finish falling during terminal observation.
         may_enter = (state.count - self.last_command) * self.dt <= .35 + 1e-9
-        if not state.opened_by_hand or tilt_cos < math.cos(math.radians(45)):
+        # Tipping interrupts entry, release and lift windows. It is not
+        # evidence that a parcel already through the mouth has fallen out.
+        upright = tilt_cos >= math.cos(math.radians(45))
+        if not state.opened_by_hand or not upright:
             self.overhead.clear()
-            for name in self.inside | self.approaching:
-                self._leave(name)
-            return
+            self.approaching.clear()
+            self.released_ticks.clear()
+            if not state.opened_by_hand:
+                self.inside.clear()
+                self.lifts.clear()
+            if not self.inside:
+                return
         bodies = self.sack.bodies
         origin = np.asarray(frame.poses['bag'][:3])
         axes = rotation(frame.poses['bag'][3:])
@@ -114,6 +121,8 @@ class PackingProgress:
         for name in self.p['items']:
             pos = np.asarray(frame.poses[name][:3])
             if name not in self.inside:
+                if not upright:
+                    continue
                 lowest = ((corners(bodies[name],frame.poses[name])-origin) @ axes[:,2]).min()
                 if lowest > high:
                     self.overhead.add(name)
@@ -143,6 +152,10 @@ class PackingProgress:
                 self.approaching.discard(name)
             if not self.sack.encloses_center(surface, pos):
                 self._leave(name)
+                continue
+            # Even while tipped, enforce the wall, floor and centre tests
+            # above. A lost parcel must make a fresh valid top entry.
+            if not upright:
                 continue
             unsupported = any(name in pair and any(k == 'table' or k.startswith('robot:') for k in pair)
                               for pair in pairs)

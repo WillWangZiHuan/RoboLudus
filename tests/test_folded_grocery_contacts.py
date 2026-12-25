@@ -471,6 +471,34 @@ def test_side_entry_through_glued_wall_cannot_earn_even_partial_credit():
     assert result['grocery_score']['total'] == 10.
 
 
+@pytest.mark.parametrize('spill', [False, True])
+def test_tilt_checks_actual_loss_and_restarts_release_window(spill):
+    state, frames = lower_into_bag(grocery(1001), 'can', dt=.01)
+    upright = frames[-1]
+    for _ in range(50):
+        state.update(upright, row(state.count))
+    progress = state.packing
+    assert progress.report()['released_in_bag'] == ['can']
+    tilted = deepcopy(upright)
+    rot = Rotation.from_euler('x', 46., degrees=True)
+    for name in ('bag', *PANELS, 'can'):
+        pose = tilted.poses[name]
+        pose[:3] = rot.apply(pose[:3]) + [0., 0., .15]
+        q = rot * Rotation.from_quat(np.roll(pose[3:], -1))
+        pose[3:] = np.roll(q.as_quat(), 1)
+    if spill:
+        tilted.poses['can'][:3] += rot.apply([0., 0., .20])
+    state.update(tilted, row(state.count))
+    assert ('can' in progress.inside) == (not spill)
+    assert not progress.report()['released_in_bag']
+    # Returning directly to the same pose cannot replace a valid re-entry.
+    for _ in range(49):
+        state.update(upright, row(state.count))
+    assert not progress.report()['released_in_bag']
+    state.update(upright, row(state.count))
+    assert progress.report()['released_in_bag'] == ([] if spill else ['can'])
+
+
 def test_gripper_still_holding_a_fully_inserted_item_prevents_retention_credit():
     state, frames = lower_into_bag(grocery(1001), 'can', dt=.02)
     result = finish_at_rest(state, frames, grip('can'))
