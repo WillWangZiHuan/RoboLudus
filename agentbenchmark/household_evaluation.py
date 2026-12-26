@@ -59,6 +59,9 @@ class HouseholdState:
         self.previous_gap=None
         self.maximum_hand_gap=0.
         self.finger_motion_start = None
+        self.parcel_stroke = None
+        self.opening_parcel = None
+        self.indirect_openings = []
         self.fold_peak = None
         self.last_item_contact = {}
         self.picked_up = set()
@@ -89,17 +92,45 @@ class HouseholdState:
                     return True
         return False
 
+    def _parcel_opening(self, gap, events):
+        """Follow paper expansion immediately after a controlled parcel hit."""
+        p = self.scene.parameters
+        for event in events:
+            if not event.get('actual_contact') or event.get('event') == 'lost':
+                continue
+            a, b = map(actor, event['actors'])
+            if a.startswith('paper_'):
+                a, b = b, a
+            if (a in self.picked_up and b.startswith('paper_')
+                    and (self.count - self.last_item_contact.get(a, -math.inf))*self.dt <= .35 + 1e-9
+                    and any(np.linalg.norm(pt['impulse_Ns']) > 1e-12 for pt in event['points'])):
+                self.parcel_stroke = a, self.count, gap
+        if self.parcel_stroke is None:
+            return None
+        name, start, peak = self.parcel_stroke
+        # The impacting substep can compress the fold. Allow expansion
+        # starting on the next sample, but no delayed or reversed opening.
+        if ((self.count-start)*self.dt > p['opening_coast_s'] + 1e-9
+                or gap < peak - .0001 or (self.count == start+1 and gap <= peak)):
+            self.parcel_stroke = None
+            return None
+        self.parcel_stroke = name, start, max(peak, gap)
+        return name if gap > self.previous_gap + .000003 else None
+
     def _track_fold(self, gap, hand, decision, events=()):
-        """A precreased panel can finish a finger-initiated opening after release."""
+        """Attribute the threshold crossing to a fingertip or a controlled parcel."""
         p = self.scene.parameters
         threshold = p['minimum_open_gap_m']
         previous = self.previous_gap
+        self.opening_parcel = None
         if gap < threshold:
             self.opened_by_hand = False
             self.crossing_mouth.clear()
         if not decision or previous is None or previous >= threshold:
             self.finger_motion_start = None
+            self.parcel_stroke = None
             return
+        parcel = self._parcel_opening(gap, events)
         # A contact on an already open bag cannot start a new passage. Allow
         # a brief coast only after a measured outward stroke while touching.
         # PhysX can separate the fingertip by a few micrometres on the
@@ -115,7 +146,11 @@ class HouseholdState:
             self.fold_peak = max(self.fold_peak, gap)
             if age > p['opening_coast_s'] + 1e-9 or gap < self.fold_peak - .0001:
                 self.finger_motion_start = None
-        if gap >= threshold and (hand or self.finger_motion_start is not None):
+        if gap >= threshold and (hand or self.finger_motion_start is not None or parcel):
+            if parcel and not hand and self.finger_motion_start is None:
+                self.opening_parcel = parcel
+                self.indirect_openings.append(dict(item=parcel, tick=self.count,
+                                                   impact_tick=self.parcel_stroke[1]))
             self.opened_by_hand = self.ever_opened_by_hand = True
             self.finger_motion_start = None
 
@@ -414,6 +449,7 @@ class HouseholdState:
             'egg_broken':self.egg_broken,'final_lift_seconds':self.lift_run,
             'longest_lift_seconds':self.longest_lift,'lifted_items':sorted(self.lifted_items),
             **({'picked_up_items': sorted(self.picked_up),
+                'indirect_openings': list(self.indirect_openings),
                 'item_lift_seconds': dict(sorted(self.item_lift_seconds.items())),
                 'released_items': sorted(n for n in p['items'] if
                     (self.count-1-self.last_item_contact.get(n,-1))*self.dt > 1.)}

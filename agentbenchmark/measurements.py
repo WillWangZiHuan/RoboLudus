@@ -512,7 +512,8 @@ def measure(run):
                 or observed["packing_progress"] != audit.get("packing_progress")):
             raise ValueError("Grocery measurements differ from the recorded physics")
         values = [card["sheet_inputs"][f"B{i}"] for i in (47, 48, 49)]
-        return values, dict(version=VERSION, stages=card["stages"], **result["grocery_evidence"])
+        return values, dict(version=VERSION, revision=card["revision"], stages=card["stages"],
+                            **result["grocery_evidence"])
     if task == "sweep":
         delivered = set(raw["disposed"]) & set(audit["pan_transferred_to_bin"])
         pan = set(audit["pan_collected"]) - delivered

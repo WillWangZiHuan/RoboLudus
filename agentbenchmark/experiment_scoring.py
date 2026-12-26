@@ -110,7 +110,11 @@ def progress_card(scene, result, contacts, *, ordered_prefix=None):
         from .normalized_scoring import verified_grocery_score
         normalized = verified_grocery_score(scene, result)
         packing = result['grocery_evidence']
-        entered = set(contacts['ever_entered_through_open_mouth']) | set(contacts['packing_progress']['seated_through_mouth'])
+        progress = contacts['packing_progress']
+        partial = set(packing.get('supported_partial', ()))
+        if not partial <= (set(progress.get('released_in_bag', ())) & set(progress.get('terminal_support', ()))):
+            raise ValueError('Partial grocery entry requires verified release and support')
+        entered = set(contacts['ever_entered_through_open_mouth']) | set(progress['seated_through_mouth']) | partial
         if (packing['hand_opened'] != contacts['hand_opened'] or packing['egg_broken'] != result['egg_broken']
                 or set(packing['entered']) != entered):
             raise ValueError('Grocery measurements disagree with the contact record')

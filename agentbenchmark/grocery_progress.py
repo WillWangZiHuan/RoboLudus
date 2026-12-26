@@ -10,6 +10,7 @@ import numpy as np
 
 from .evaluation import window
 from .geometry import corners, rotation
+from .grocery_rules import MIN_SUPPORTED_FRACTION
 from .kraft_bag import SackInterior
 
 
@@ -18,7 +19,7 @@ def vertical_impulses(events, items):
     from .household_evaluation import actor
     loads = {name: Counter() for name in items}
     for event in events:
-        if not event.get('actual_contact') or event['event'] == 'lost':
+        if not event.get('actual_contact') or event.get('event') == 'lost':
             continue
         a, b = map(actor, event['actors'])
         if a not in loads and b not in loads:
@@ -75,19 +76,27 @@ class PackingProgress:
         self.open_ticks = self.peak_open = 0
         self.last_command = -math.inf
         self.overhead = set()
+        self.above_closed = {}
+        self.partial = set()
+        self.support_window = deque(maxlen=max(1, round(.5 / dt)))
         self.approaching = set()
         self.inside = set()
         self.entered = set()
         self.released_ticks = {}
         self.lifts = {}
         self.best = {}
+        self.stack_lifts = {}
+        self.stack_best = {}
         self.hold_ticks = max(1, round(.5 / dt))
 
     def _leave(self, name):
         self.approaching.discard(name)
+        self.partial.discard(name)
         self.inside.discard(name)
         self.released_ticks.pop(name, None)
         self.lifts.pop(name, None)
+        self.stack_lifts.pop(name, None)
+        self.stack_best.pop(name, None)
 
     def step(self, frame, state, pairs, rim, gap, bottom, tilt_cos, pinch_clear, decision, events):
         if decision:
@@ -103,24 +112,42 @@ class PackingProgress:
         # Tipping interrupts entry, release and lift windows. It is not
         # evidence that a parcel already through the mouth has fallen out.
         upright = tilt_cos >= math.cos(math.radians(45))
+        # The opening parcel can already straddle the rim when the folds
+        # spring apart. Preserve its approach only from above the closed bag.
+        bodies = self.sack.bodies
+        origin = np.asarray(frame.poses['bag'][:3])
+        axes = rotation(frame.poses['bag'][3:])
+        high = rim[:,2].max()
+        if not upright:
+            self.above_closed.clear()
+        elif not state.opened_by_hand and decision:
+            for name in state.picked_up:
+                if ((corners(bodies[name], frame.poses[name])-origin) @ axes[:,2]).min() > high:
+                    self.above_closed[name] = state.count
+        elif state.opened_by_hand:
+            name = state.opening_parcel
+            if name and (state.count-self.above_closed.get(name, -math.inf))*self.dt <= .35 + 1e-9:
+                self.overhead.add(name)
+            self.above_closed.clear()
         if not state.opened_by_hand or not upright:
+            self.support_window.clear()
             self.overhead.clear()
             self.approaching.clear()
             self.released_ticks.clear()
             if not state.opened_by_hand:
                 self.inside.clear()
+                self.partial.clear()
                 self.lifts.clear()
-            if not self.inside:
+                self.stack_lifts.clear()
+                self.stack_best.clear()
+            if not self.inside and not self.partial:
                 return
-        bodies = self.sack.bodies
-        origin = np.asarray(frame.poses['bag'][:3])
-        axes = rotation(frame.poses['bag'][3:])
-        high = rim[:,2].max()
         paper = surface = None
         eligible = set()
+        released = set()
         for name in self.p['items']:
             pos = np.asarray(frame.poses[name][:3])
-            if name not in self.inside:
+            if name not in self.inside and name not in self.partial:
                 if not upright:
                     continue
                 lowest = ((corners(bodies[name],frame.poses[name])-origin) @ axes[:,2]).min()
@@ -145,15 +172,30 @@ class PackingProgress:
                     or self.sack.intersects(surface[n+len(lid):], frame, name)):
                 self._leave(name)
                 continue
-            if name not in self.inside:
-                if not self.sack.mouth_crossed(state.previous, frame, name, lid):
+            centered = self.sack.encloses_center(surface, pos)
+            if name not in self.inside and centered:
+                if not upright or not may_enter or not self.sack.mouth_crossed(state.previous, frame, name, lid):
+                    self._leave(name)
                     continue
+                self.partial.discard(name)
+                self.stack_best.pop(name, None)
+                self.stack_lifts.pop(name, None)
+                self.released_ticks.pop(name, None)
                 self.inside.add(name)
                 self.approaching.discard(name)
-            if not self.sack.encloses_center(surface, pos):
-                self._leave(name)
-                continue
-            # Even while tipped, enforce the wall, floor and centre tests
+            if not centered:
+                # A top layer can rest across the moving cap. This only
+                # nominates a candidate, never awards entry on contact.
+                if not self.sack.intersects(lid, frame, name, tolerance=0.):
+                    if name in self.inside or name in self.partial:
+                        self._leave(name)
+                    continue
+                if name in self.inside:
+                    self.lifts.pop(name, None)
+                self.inside.discard(name)
+                self.approaching.discard(name)
+                self.partial.add(name)
+            # Even while tipped, enforce the wall, floor and containment tests
             # above. A lost parcel must make a fresh valid top entry.
             if not upright:
                 continue
@@ -163,7 +205,8 @@ class PackingProgress:
                 self.released_ticks[name] = 0
             else:
                 self.released_ticks[name] = self.released_ticks.get(name,0) + 1
-            if self.released_ticks[name]*self.dt >= .2-1e-9:
+                released.add(name)
+            if centered and self.released_ticks[name]*self.dt >= .2-1e-9:
                 self.entered.add(name)
             # Best half-second of real rim support. A 5 cm lift is worth 5/7
             # of a 7 cm lift. Brief contact jitter costs only the missing samples.
@@ -171,11 +214,21 @@ class PackingProgress:
                     math.radians(self.p['maximum_tilt_degrees'])):
                 continue
             eligible.add(name)
-        if eligible or self.lifts:
+        if upright:
+            self.support_window.append(vertical_impulses(events, released))
+        if eligible or self.lifts or self.stack_lifts:
             height = min(1., float(bottom / self.p['lift_height_m'])) if pinch_clear else 0.
-            self._weigh(eligible, height, events)
+            # Provisional loads must never make a different item eligible
+            # for support or backdate lift credit before actual entry.
+            self._weigh(eligible - self.partial, height, events)
+            if self.partial:
+                self._weigh(eligible, height, events, stacked=True)
+            else:
+                self.stack_lifts.clear()
 
-    def _weigh(self, eligible, height, events):
+    def _weigh(self, eligible, height, events, *, stacked=False):
+        windows = self.stack_lifts if stacked else self.lifts
+        best = self.stack_best if stacked else self.best
         # Integrate contact impulses over the same window as height. Individual
         # solver substeps can have zero load even while the bag is suspended.
         impulses = vertical_impulses(events, eligible | self.bag_parts) if eligible and height else {}
@@ -188,8 +241,8 @@ class PackingProgress:
         loads = {}
         # Keep the half-second clock running through invalid samples, using
         # zero for their contribution. Leaving the bag still ends the window.
-        for name in eligible | self.lifts.keys():
-            history, total, forces = self.lifts.get(name, (deque(), 0., Counter()))
+        for name in eligible | windows.keys():
+            history, total, forces = windows.get(name, (deque(), 0., Counter()))
             sample = height if name in eligible else 0.
             row = impulses[name] if sample else {}
             # Record eligibility when the impulse happened. A parcel that
@@ -203,17 +256,32 @@ class PackingProgress:
                 old_height, old_impulses = history.popleft()
                 total -= old_height
                 forces.subtract(old_impulses)
-            self.lifts[name] = history, total, forces
+            windows[name] = history, total, forces
             if name in eligible:
                 loads[name] = forces
-            self.best.setdefault(name, 0.)
+            best.setdefault(name, 0.)
         for name in supported_items(loads):
-            fraction = self.lifts[name][1] / self.hold_ticks
-            self.best[name] = max(self.best[name], min(1., fraction))
+            if not stacked or name in self.partial:
+                fraction = windows[name][1] / self.hold_ticks
+                best[name] = max(best[name], min(1., fraction))
+
+    def _terminal_support(self):
+        if len(self.support_window) < self.hold_ticks:
+            return []
+        # A supporting parcel must itself have been released throughout.
+        names = set.intersection(*(set(row) for row in self.support_window))
+        loads = {name: Counter() for name in names}
+        for row in self.support_window:
+            for name in names:
+                loads[name].update(row[name])
+        return sorted(supported_items(loads))
 
     def report(self):
         return dict(usable_open_s=self.peak_open*self.dt, seated_through_mouth=sorted(self.entered),
-                    released_in_bag=sorted(n for n in self.inside if
+                    terminal_support=self._terminal_support(),
+                    partial_lift_fraction={n:round(self.stack_best[n],8)
+                                           for n in sorted(self.partial & self.stack_best.keys())},
+                    released_in_bag=sorted(n for n in self.inside | self.partial if
                                            self.released_ticks.get(n,0)*self.dt >= .5-1e-9),
                     supported_lift_fraction={n:round(self.best[n],8) for n in sorted(self.best)})
 
@@ -222,7 +290,8 @@ def evidence(scene, trace, contacts):
     """Check release, physical support and how much of each item remains inside."""
     progress = contacts['packing_progress']
     entered = set(contacts['ever_entered_through_open_mouth']) | set(progress['seated_through_mouth'])
-    candidates = set(progress['released_in_bag']) & entered
+    supported = set(progress.get('terminal_support', ()))
+    candidates = set(progress['released_in_bag']) & (entered | supported)
     fractions = {}
     if candidates:
         sack = SackInterior(scene)
@@ -239,8 +308,16 @@ def evidence(scene, trace, contacts):
             for name in fractions:
                 if not sack.contains(shell,f,name):
                     fractions[name] = min(fractions[name], sack.volume_fraction(shell,f,name))
+    partial = {n for n, f in fractions.items()
+               if n in supported and f >= MIN_SUPPORTED_FRACTION and (n not in entered or f < .75)}
+    entered.update(partial)
+    lifts = dict(progress['supported_lift_fraction'])
+    for name in partial:
+        if name in progress.get('partial_lift_fraction', {}):
+            lifts[name] = max(lifts.get(name, 0.), progress['partial_lift_fraction'][name])
     return dict(hand_opened=contacts['hand_opened'], usable_open_s=progress['usable_open_s'],
+                supported_partial=sorted(partial),
                 picked_up=contacts['picked_up_items'], entered=sorted(entered),
-                retained_fraction={k:round(v,6) for k,v in sorted(fractions.items())},
-                lift_fraction={k:v for k,v in progress['supported_lift_fraction'].items() if k in entered},
+                retained_fraction={k:round(v,6) for k,v in sorted(fractions.items()) if k in entered},
+                lift_fraction={k:v for k,v in lifts.items() if k in entered},
                 egg_broken=contacts['egg_broken'])

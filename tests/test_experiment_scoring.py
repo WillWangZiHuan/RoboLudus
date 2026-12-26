@@ -71,6 +71,20 @@ def test_grocery_reports_share_the_measured_score_without_a_completion_bonus(gro
         assert normalized['sheet_inputs'] == {'B47': 1, 'B48': 1., 'B49': 2}
 
 
+def test_partial_grocery_entry_requires_matching_support_record(grocery_record):
+    from agentbenchmark.grocery_rules import score
+    scene, result, contacts = grocery_record
+    evidence = result['grocery_evidence']
+    evidence.update(supported_partial=['can'], retained_fraction={'can': .45}, lift_fraction={'can': 1.})
+    result['grocery_score'] = score(evidence)
+    contacts['packing_progress'].update(seated_through_mouth=[], terminal_support=['can'],
+                                        released_in_bag=['can'])
+    assert progress_card(scene, result, contacts)['progress'] == .28
+    contacts['packing_progress']['terminal_support'].clear()
+    with pytest.raises(ValueError):
+        progress_card(scene, result, contacts)
+
+
 @pytest.mark.parametrize('change', ['hand', 'entry', 'broken', 'lift'])
 def test_grocery_rejects_inconsistent_physical_evidence(grocery_record, change):
     scene, result, contacts = grocery_record

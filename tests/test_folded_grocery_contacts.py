@@ -499,6 +499,76 @@ def test_tilt_checks_actual_loss_and_restarts_release_window(spill):
     assert progress.report()['released_in_bag'] == ([] if spill else ['can'])
 
 
+@pytest.mark.parametrize('mode', ['drop', 'unhandled', 'late', 'no_load', 'reversal', 'after_submit'])
+def test_parcel_can_open_the_bag_only_after_a_recent_pickup(monkeypatch, mode):
+    from agentbenchmark import kraft_bag
+    scene = grocery(1001)
+    state = HouseholdState(scene, .01)
+    # The load hits the paper before the gussets expand. The can's lower
+    # edge has already passed the highest rim point when the gap reaches 43 mm.
+    gaps = [.025, .025, .025, .024, .030, .029 if mode == 'reversal' else .037, .048]
+    monkeypatch.setattr(kraft_bag, 'opening_depth',
+                        lambda *args: gaps[state.count] if state.count < len(gaps) else .12)
+    frames = [frame(scene)]
+    state.update(frames[0], row(0))
+    for tick, z in enumerate([.19, .17, .14, .13, .12, .115, .10, .085, .05, .031], 1):
+        f = folded_frame(scene, 90., tick*.01)
+        f.poses['can'][:3] = np.asarray(f.poses['bag'][:3]) + [0.,0.,z]
+        pairs = grip('can') if tick == 1 and mode != 'unhandled' else []
+        events = []
+        if tick == 3:
+            if mode == 'late':
+                state.last_item_contact['can'] = -100
+            events.append(dict(actors=['paper_front', 'can'], actual_contact=True,
+                               event='found', points=[dict(impulse_Ns=[0.,0.,0. if mode=='no_load' else .02])]))
+        state.update(f, row(tick, pairs, events), decision=mode!='after_submit' or tick < 3)
+        frames.append(f)
+    assert state.opened_by_hand == (mode == 'drop')
+    assert bool(state.indirect_openings) == (mode == 'drop')
+    if mode == 'drop':
+        assert state.indirect_openings == [dict(item='can', tick=6, impact_tick=3)]
+        assert finish_at_rest(state, frames, [('can','bag')])['grocery_score']['total'] == 22.
+
+
+@pytest.mark.parametrize('mode', ['stack', 'rim_only', 'no_force', 'external', 'hand', 'moving'])
+def test_supported_partial_load_uses_release_volume_and_measured_forces(mode):
+    scene = grocery(1001)
+    state, frames = lower_into_bag(scene, 'milk', dt=.02, angle=90.)
+    move_item(state, frames, 'can', [-.20, 0., .20])
+    move_item(state, frames, 'can', [.012, .006, .20])
+    rim = mouth(scene, frames[-1])[:,2].max()
+    z = rim + (.022 if mode == 'rim_only' else .002)
+    move_item(state, frames, 'can', [.012, .006, z])
+    decision_end = frames[-1].t
+    pairs, events = [], []
+    add_support(pairs, events, 'milk', .04)
+    pairs.append(('can', 'milk'))
+    if mode != 'no_force':
+        events.append(dict(actors=['can','milk'], actual_contact=True,
+                           event='persists', points=[dict(impulse_Ns=[0.,0.,.01])]))
+    if mode == 'external':
+        events.append(dict(actors=['milk','table'], actual_contact=True,
+                           event='persists', points=[dict(impulse_Ns=[0.,0.,.01])]))
+    if mode == 'hand':
+        pairs.extend(grip('can'))
+    for i in range(150):
+        f = deepcopy(frames[-1])
+        if mode == 'moving' and i >= 130:
+            f.poses['can'][0] += .0006
+        f.t = len(frames)*state.dt
+        state.update(f, row(len(frames), pairs, events), decision=False)
+        frames.append(f)
+    tr = Trace(frames, decision_end, state.dt, 'synthetic_fixture')
+    result = evaluate(scene, tr, state.report())
+    evidence = result['grocery_evidence']
+    if mode == 'stack':
+        assert evidence['supported_partial'] == ['can']
+        assert .40 <= evidence['retained_fraction']['can'] < .50
+        assert result['grocery_score']['total'] == 34.
+    else:
+        assert 'can' not in evidence['entered']
+
+
 def test_gripper_still_holding_a_fully_inserted_item_prevents_retention_credit():
     state, frames = lower_into_bag(grocery(1001), 'can', dt=.02)
     result = finish_at_rest(state, frames, grip('can'))
@@ -626,6 +696,23 @@ def test_bag_resting_on_an_outside_parcel_cannot_claim_a_lift():
     for _ in range(packing.hold_ticks):
         packing._weigh({'can'}, 1., events[:1])
     assert packing.best['can'] == 1.
+
+
+def test_provisional_lift_is_separate_and_cannot_survive_a_spill():
+    state, _ = lower_into_bag(grocery(1001), 'can', dt=.02)
+    packing = state.packing
+    packing.partial.add('milk')
+    events = []
+    add_support([], events, 'can', impulse=.02)
+    events.append(dict(actors=['milk','can'], event='persists', actual_contact=True,
+                       points=[dict(impulse_Ns=[0.,0.,.01])]))
+    for _ in range(packing.hold_ticks):
+        packing._weigh({'milk', 'can'}, 1., events, stacked=True)
+    report = packing.report()
+    assert report['partial_lift_fraction'] == {'milk': 1.}
+    assert not report['supported_lift_fraction']
+    packing._leave('milk')
+    assert not packing.report()['partial_lift_fraction']
 
 
 def test_later_entry_does_not_turn_past_external_support_into_bag_support():
