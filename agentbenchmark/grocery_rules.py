@@ -4,14 +4,16 @@ from sys import float_info
 
 
 VERSION = 'folded-grocery-contact-load-v2'
+REVISION = 'indirect-opening-supported-stack-v1'
+MIN_SUPPORTED_FRACTION = .40
 _ITEMS = ('milk', 'can', 'pasta', 'apple', 'eggs')
 _FIELDS = frozenset(('hand_opened', 'usable_open_s', 'picked_up', 'entered',
                      'retained_fraction', 'lift_fraction', 'egg_broken'))
 
 
 def _validate(evidence):
-    if type(evidence) is not dict or evidence.keys() != _FIELDS:
-        raise ValueError('Expected the seven folded-grocery measurements')
+    if type(evidence) is not dict or evidence.keys() - {'supported_partial'} != _FIELDS:
+        raise ValueError('Invalid folded-grocery measurements')
     for key in ('hand_opened', 'egg_broken'):
         if type(evidence[key]) is not bool:
             raise ValueError(f'{key} must be a boolean')
@@ -34,6 +36,11 @@ def _validate(evidence):
                 raise ValueError(f'{key} requires a verified entry for each item')
             if type(value) not in (int, float) or not 0 <= value <= 1:
                 raise ValueError(f'{key} must contain finite fractions in [0, 1]')
+    partial = evidence.get('supported_partial', [])
+    if (type(partial) is not list or any(type(n) is not str or
+            evidence['retained_fraction'].get(n, 0) < MIN_SUPPORTED_FRACTION for n in partial)
+            or len(set(partial)) != len(partial)):
+        raise ValueError('Invalid supported partial load')
 
 
 def _opening(evidence):
@@ -56,6 +63,8 @@ def _item(evidence, name):
     # Retention is measured after release. A lift before a subsequent loss
     # cannot earn lift credit independently of what remains in the bag.
     retention = min(1, max(0, 4 * fraction - 2))
+    if name in evidence.get('supported_partial', ()):
+        retention = 1
     if not retention:
         return 1, 'entered'
     lift = Decimal(str(evidence['lift_fraction'].get(name, 0)))
@@ -91,5 +100,5 @@ def score(evidence):
             stages.append(dict(name=name, weight=unit * reference, points=float(points),
                                measured=float(measured), reference=reference, status=status))
         rounded = float(total.quantize(Decimal('.01')))
-    return dict(version=VERSION, total=rounded, maximum=100, stages=stages, completion_credit=0.,
+    return dict(version=VERSION, revision=REVISION, total=rounded, maximum=100, stages=stages, completion_credit=0.,
                 sheet_inputs={'B47':entries,'B48':float(extra),'B49':opening})

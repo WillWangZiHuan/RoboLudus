@@ -77,6 +77,19 @@ def test_scorecards_sum_without_extra_bonuses(count, lifted, expected):
     assert score(data) == card
 
 
+@pytest.mark.parametrize('name', ITEMS)
+def test_supported_partial_requires_a_verified_fraction_and_keeps_the_lift_weight(name):
+    data = loaded([name], retained=.40, lifted=.5)
+    data['supported_partial'] = [name]
+    assert score(data)['total'] == 25.
+    if name == 'eggs':
+        data['egg_broken'] = True
+        assert score(data)['total'] == 10.
+    data['retained_fraction'][name] = .399999
+    with pytest.raises(ValueError):
+        score(data)
+
+
 def test_dropped_item_after_lift_keeps_entry_only_and_does_not_boost_its_neighbor():
     record = evidence(hand_opened=True, entered=['milk', 'apple'],
                       retained_fraction={'apple': .75}, lift_fraction={'milk': 1.})
